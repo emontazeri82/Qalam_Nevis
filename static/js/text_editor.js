@@ -145,6 +145,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         updateEditor();
+
     }
 
 
@@ -800,7 +801,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             updateEditor();
 
-
+            const action = event.submitter?.value
+            
             const plainText =
                 getPlainText();
 
@@ -812,7 +814,7 @@ document.addEventListener("DOMContentLoaded", () => {
              like an input does, validate it here.
             */
 
-            if (plainText === "") {
+            if (action === "submit" && plainText === "") {
 
                 event.preventDefault();
 

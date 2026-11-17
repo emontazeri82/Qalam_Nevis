@@ -10,6 +10,8 @@ from models.extensions import db, migrate, login_manager, csrf
 from models import User
 from uuid import UUID
 from routes.auth import auth_bp
+from routes.writer.articles import writer_bp
+from routes.writer.dashboard import dashboard_bp
 from flask_login import login_required, current_user
 
 load_dotenv()
@@ -25,6 +27,8 @@ login_manager.init_app(app)
 csrf.init_app(app)
 
 app.register_blueprint(auth_bp)
+app.register_blueprint(writer_bp)
+app.register_blueprint(dashboard_bp)
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -175,46 +179,6 @@ def poetry(lang: str):
         total=len(preview_articles),
         demo=True,
     )
-
-
-@app.route("/<lang>/writer/")
-@login_required
-def writer_dashboard(lang: str):
-    if lang not in ("en", "fa"):
-        abort(404)
-
-    role_codes = {
-        user_role.role.code
-        for user_role in current_user.user_roles
-    }
-
-    if "writer" not in role_codes and "admin" not in role_codes:
-        abort(403)
-
-    return render_template(
-        "writer/dashboard.html",
-        lang=lang,
-    )
-
-
-@app.route("/<lang>/writer/articles/new")
-@login_required
-def writer_new_article(lang: str):
-    if lang not in ("en", "fa"):
-        abort(404)
-
-    role_codes = {
-        user_role.role.code
-        for user_role in current_user.user_roles
-    }
-    if "writer" not in role_codes and "admin" not in role_codes:
-        abort(403)
-
-    return render_template(
-        "writer/article_editor.html",
-        lang=lang,
-    )
-
 
 
 @app.route("/<lang>/admin/")

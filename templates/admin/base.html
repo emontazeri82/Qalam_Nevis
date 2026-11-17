@@ -54,7 +54,46 @@
             }
         }
 
+        /* Sidebar: keep the closed drawer fully hidden (no shadow bleed, no
+           focusable links) and show it fully opaque when opened. */
+        @media (max-width: 1023px) {
+            aside.sidebar {
+                box-shadow: none;
+                visibility: hidden;
+                transition: transform 0.3s ease, box-shadow 0.3s ease,
+                            visibility 0s linear 0.3s;
+            }
+
+            aside.sidebar.open {
+                visibility: visible;
+                box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+                transition: transform 0.3s ease, box-shadow 0.3s ease,
+                            visibility 0s;
+            }
+        }
+
+        /* Sidebar: dark, thin scrollbar instead of a bright default one. */
+        .sidebar nav {
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+        }
+
+        .sidebar nav::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar nav::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .sidebar nav::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 9999px;
+        }
+
         .nav-link {
+            border-inline-start: 3px solid transparent;
             transition: background 0.2s;
         }
 

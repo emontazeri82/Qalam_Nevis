@@ -41,8 +41,9 @@ class BilingualForm(FlaskForm):
             for validator, message in zip(
                 field.validators,
                 translation["messages"]
-            ):
-                validator.message = message
+            ):  
+                if message is not None:
+                   validator.message = message
 
 
 class LoginForm(BilingualForm):

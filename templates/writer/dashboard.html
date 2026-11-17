@@ -15,63 +15,6 @@
 {% set writer_username = writer.username if writer and writer.username
     else "writer" %}
 
-{# ---------------------------------------------------------
-   DEMO DATA
-   Replace with articles passed from Flask later.
-   Each item represents one article, not one translation.
---------------------------------------------------------- #}
-
-{% set articles = articles|default([
-  {
-    "title": "Autumn in Tehran",
-    "summary": "A story of memory, belonging, and the city we carry within us.",
-    "category": "story",
-    "status": "changes_requested",
-    "language": "FA",
-    "date": "Nov 7, 2026"
-  },
-  {
-    "title": "Memory and Language",
-    "summary": "Reflections on language, identity, and the stories we inherit.",
-    "category": "criticism",
-    "status": "in_review",
-    "language": "EN / FA",
-    "date": "Nov 6, 2026"
-  },
-  {
-    "title": "The Silent City",
-    "summary": "Observations from the streets of a city in transition.",
-    "category": "report",
-    "status": "draft",
-    "language": "EN",
-    "date": "Nov 5, 2026"
-  },
-  {
-    "title": "A Story of Home",
-    "summary": "Finding belonging between familiar places and distant memories.",
-    "category": "story",
-    "status": "published",
-    "language": "FA",
-    "date": "Oct 20, 2026"
-  },
-  {
-    "title": "Between Two Rivers",
-    "summary": "A journey through landscape, memory, and forgotten voices.",
-    "category": "story",
-    "status": "draft",
-    "language": "EN",
-    "date": "Oct 18, 2026"
-  },
-  {
-    "title": "The Art of Listening",
-    "summary": "Why thoughtful criticism begins with careful attention.",
-    "category": "criticism",
-    "status": "published",
-    "language": "EN / FA",
-    "date": "Oct 12, 2026"
-  }
-]) %}
-
 {% set drafts = articles|selectattr("status", "equalto", "draft")|list %}
 {% set revisions = articles|selectattr("status", "equalto", "changes_requested")|list %}
 {% set published = articles|selectattr("status", "equalto", "published")|list %}
@@ -270,7 +213,7 @@
             {% endif %}
 
             <a
-              href="{{ url_for('writer_new_article', lang=lang) }}"
+              href="{{ url_for('writer.writer_new_article', lang=lang) }}"
               class="inline-flex flex-1 items-center
                      justify-center gap-2 rounded-xl
                      bg-amber-200 px-5 py-3
@@ -552,43 +495,31 @@
 
         </p>
 
-        {% if drafts and drafts[0].edit_url is defined
-              and drafts[0].edit_url %}
+        {% if drafts %}
 
-          <a
-            href="{{ drafts[0].edit_url }}"
-            class="mt-5 inline-flex items-center gap-2
-                   text-sm font-bold text-teal-800
-                   hover:text-teal-600"
-          >
-            {{ "ادامه نوشتن" if fa else "Continue writing" }}
-            <span aria-hidden="true">{{ "←" if fa else "→" }}</span>
-          </a>
-
-        {% elif drafts %}
-
-          <button
-            type="button"
-            id="continue-draft"
-            class="mt-5 inline-flex items-center gap-2
-                   text-sm font-bold text-teal-800
-                   hover:text-teal-600"
-          >
-            {{ "پیدا کردن پیش‌نویس" if fa else "Find your draft" }}
-            <span aria-hidden="true">{{ "←" if fa else "→" }}</span>
-          </button>
+            <a
+                href="{{ url_for('writer.writer_edit_article',
+                                lang=lang,
+                                article_id=drafts[0].article_id) }}"
+                class="mt-5 inline-flex items-center gap-2
+                      text-sm font-bold text-teal-800
+                      hover:text-teal-600"
+            >
+                {{ "ادامه نوشتن" if fa else "Continue writing" }}
+                <span aria-hidden="true">{{ "←" if fa else "→" }}</span>
+            </a>
 
         {% else %}
 
-          <a
-            href="{{ url_for('writer_new_article', lang=lang) }}"
-            class="mt-5 inline-flex items-center gap-2
-                   text-sm font-bold text-teal-800
-                   hover:text-teal-600"
-          >
-            {{ "شروع نوشتن" if fa else "Start writing" }}
-            <span aria-hidden="true">{{ "←" if fa else "→" }}</span>
-          </a>
+            <a
+                href="{{ url_for('writer.writer_new_article', lang=lang) }}"
+                class="mt-5 inline-flex items-center gap-2
+                      text-sm font-bold text-teal-800
+                      hover:text-teal-600"
+            >
+                {{ "شروع نوشتن" if fa else "Start writing" }}
+                <span aria-hidden="true">{{ "←" if fa else "→" }}</span>
+            </a>
 
         {% endif %}
 
@@ -1077,10 +1008,12 @@
                     {{ article.date|default("") }}
                   </span>
 
-                  {% if article.edit_url is defined and article.edit_url %}
+                  {% if article.status == "draft" %}
 
                     <a
-                      href="{{ article.edit_url }}"
+                      href="{{ url_for('writer.writer_edit_article',
+                                      lang=lang,
+                                      article_id=article.article_id) }}"
                       class="inline-flex items-center gap-2
                              text-xs font-bold text-teal-800
                              hover:text-teal-600"

@@ -28,6 +28,38 @@
   <!-- Shared branding only -->
   {% include "partials/header.html" %}
 
+  {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="mx-auto w-full max-w-6xl space-y-3 px-5 pt-6">
+
+          {% for category, message in messages %}
+
+            <div
+              role="alert"
+              class="rounded-xl border px-4 py-3 text-sm font-medium shadow-sm
+
+              {% if category == 'success' %}
+                border-emerald-200 bg-emerald-50 text-emerald-800
+
+              {% elif category == 'error' %}
+                border-rose-200 bg-rose-50 text-rose-800
+
+              {% elif category == 'warning' %}
+                border-amber-200 bg-amber-50 text-amber-800
+
+              {% else %}
+                border-sky-200 bg-sky-50 text-sky-800
+              {% endif %}
+              "
+            >
+              {{ message }}
+            </div>
+
+          {% endfor %}
+
+        </div>
+      {% endif %}
+    {% endwith %}
   <!-- Writer dashboard content -->
   <main class="page-enter mx-auto w-full max-w-6xl flex-1 px-5 py-12">
     {% block content %}{% endblock %}
