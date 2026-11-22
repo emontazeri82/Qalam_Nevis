@@ -257,7 +257,7 @@
             {{ form.hidden_tag() }}
 
             <!-- General form errors -->
-            {% if form.form_errors %}
+            {% if form.auth_errors %}
 
               <div
                 role="alert"
@@ -283,7 +283,7 @@
 
                 <div class="space-y-1">
 
-                  {% for error in form.form_errors %}
+                  {% for error in form.auth_errors %}
                     <p class="text-sm font-medium leading-5">
                       {{ error }}
                     </p>

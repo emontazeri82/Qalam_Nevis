@@ -70,7 +70,7 @@ def login(lang: str) -> ResponseReturnValue:
                 destination = "admin_dashboard"
 
             elif "writer" in role_codes:
-                destination = "writer_dashboard"
+                destination = "dashboard.writer_dashboard"
 
             else:
                 destination = None

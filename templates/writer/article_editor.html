@@ -386,6 +386,14 @@
                  else "Choose an image that represents your article." }}
             </p>
 
+            {% if featured_image_url %}
+              <img
+                src="{{ featured_image_url }}"
+                alt="{{ 'تصویر فعلی مقاله' if lang == 'fa' else 'Current featured image' }}"
+                class="mt-4 h-40 w-full rounded-2xl object-cover"
+              >
+            {% endif %}
+
             <label
               for="featured_image"
               class="mt-5 flex cursor-pointer flex-col items-center

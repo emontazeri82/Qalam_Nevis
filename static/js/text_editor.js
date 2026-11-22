@@ -870,11 +870,11 @@ document.addEventListener("DOMContentLoaded", () => {
     /* =====================================================
        INITIAL UPDATE
     ===================================================== */
-    document.execCommand(
-        "defaultParagraphSeparator",
-        false,
-        "p"
-    );
+    if (editor.innerHTML.trim() === "") {
+        const paragraph = document.createElement("p");
+        paragraph.appendChild(document.createElement("br"));
+        editor.appendChild(paragraph);
+    }
 
     updateEditor();
     updateEmptyState();

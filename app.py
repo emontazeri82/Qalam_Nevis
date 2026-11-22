@@ -1,23 +1,29 @@
 import os
+
 from dotenv import load_dotenv
+
+load_dotenv(".env")
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 
 from demo_stories import DEMO_STORIES
 
 from models.extensions import db, migrate, login_manager, csrf
+from flask_login import login_required, current_user
 
 from models import User
 from uuid import UUID
 from routes.auth import auth_bp
-from routes.writer.articles import writer_bp
-from routes.writer.dashboard import dashboard_bp
-from flask_login import login_required, current_user
+from routes.writer import writer_bp
 
-load_dotenv()
+from routes.writer.dashboard import dashboard_bp
+from routes.writer import media
+
+from routes.writer import articles
 
 app = Flask(__name__)
 
+app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ["DATABASE_URL"]
 

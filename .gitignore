@@ -6,7 +6,7 @@ __pycache__/
 
 # Environment / secrets
 .env
-.env.*
+.env.cloudinary-admin
 
 # macOS
 .DS_Store

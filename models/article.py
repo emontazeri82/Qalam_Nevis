@@ -17,6 +17,7 @@ if TYPE_CHECKING:
   from .category import Category
   from .article_translation import ArticleTranslation
   from .article_tag import ArticleTag
+  from .media_asset import MediaAsset
 
 class Article(db.Model):
   __tablename__ = "articles"
@@ -34,6 +35,12 @@ class Article(db.Model):
       name="fk_articles_category",
       ondelete="RESTRICT"
     ),
+    ForeignKeyConstraint(
+        ["featured_image_id"],
+        ["media_assets.id"],
+        name="fk_articles_featured_image",
+        ondelete="SET NULL"
+    ),
     Index("ix_articles_author_id", "author_id"),
     Index("ix_articles_category_id", "category_id"),
     Index("ix_articles_deleted_at", "deleted_at"),
@@ -50,7 +57,9 @@ class Article(db.Model):
   category_id: Mapped[UUID] = mapped_column(
       nullable=False
   )
-
+  featured_image_id: Mapped[UUID | None] = mapped_column(
+      nullable=True
+  )
   deleted_at: Mapped[datetime | None] = mapped_column(
     DateTime(timezone=True),
     nullable=True
@@ -85,4 +94,8 @@ class Article(db.Model):
   article_tags: Mapped[list["ArticleTag"]] = relationship(
       "ArticleTag",
       back_populates="article"
+  )
+
+  featured_image: Mapped["MediaAsset | None"] = relationship(
+    "MediaAsset",
   )
