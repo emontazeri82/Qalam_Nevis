@@ -28,6 +28,7 @@ if TYPE_CHECKING:
   from .user_role import UserRole
 
 class User(UserMixin, db.Model):
+  
   __tablename__ = "users"
 
   
@@ -147,3 +148,7 @@ class User(UserMixin, db.Model):
       "UserRole",
       back_populates="user"
   )
+  
+  @property
+  def public_name(self) -> str:
+        return self.display_name

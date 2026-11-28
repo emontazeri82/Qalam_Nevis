@@ -47,125 +47,139 @@
              if is_fa
              else 'A home for poetry, emotion, and reflection, where words give voice to the heart.' }}
         </p>
+
       </div>
 
-      <!-- Poetry count -->
+      <!-- Total poems -->
       <p class="text-sm text-slate-600">
         <span class="font-semibold text-teal-900">
-          {{ poetry_articles | length }}
+          {{ total }}
         </span>
 
         {{ 'شعر' if is_fa else 'poems' }}
       </p>
+
     </div>
   </header>
 
-  <!-- Language filters and sorting preview -->
+  <!-- Article language filtering and sorting -->
   <div class="border-b border-stone-200 py-5">
+
     <fieldset
-      disabled
-      aria-describedby="poetry-filter-note"
       class="flex flex-wrap items-center justify-between gap-4"
     >
+
       <legend class="sr-only">
-        {{ 'پیش‌نمایش فیلتر شعرها' if is_fa
-           else 'Poetry filter preview' }}
+        {{ 'فیلتر شعرها' if is_fa else 'Poetry filters' }}
       </legend>
 
-      <!-- Language filters -->
-      <div
-        class="flex flex-wrap gap-1 rounded-xl border
-               border-stone-200 bg-white/70 p-1"
-      >
-        <button
-          type="button"
-          class="cursor-not-allowed rounded-lg
-                 bg-teal-800 px-4 py-2
-                 text-sm font-medium text-white"
-        >
-          {{ 'همه' if is_fa else 'All languages' }}
-        </button>
+      <!-- Article language -->
+      <div class="flex flex-wrap gap-1 rounded-xl border border-stone-200 bg-white/70 p-1">
 
-        <button
-          type="button"
-          lang="fa"
-          class="cursor-not-allowed rounded-lg
-                 px-4 py-2 text-sm text-slate-500"
-        >
-          فارسی
-        </button>
+        {% for code, label in [('fa', 'فارسی'), ('en', 'English')] %}
 
-        <button
-          type="button"
-          lang="en"
-          class="cursor-not-allowed rounded-lg
-                 px-4 py-2 text-sm text-slate-500"
-        >
-          English
-        </button>
+          <a
+            href="{{ url_for(
+              'public.article_section',
+              lang=lang,
+              section=section,
+              language=code,
+              sort=sort,
+              page=1
+            ) }}"
+            lang="{{ code }}"
+            {% if article_language == code %}
+              aria-current="true"
+            {% endif %}
+            class="rounded-lg px-4 py-2 text-sm font-medium
+                   transition-colors
+                   {{ 'bg-teal-800 text-white'
+                      if article_language == code
+                      else 'text-slate-500 hover:bg-teal-50 hover:text-teal-900' }}"
+          >
+            {{ label }}
+          </a>
+
+        {% endfor %}
+
       </div>
 
       <!-- Sorting -->
-      <div class="flex flex-wrap items-center gap-2">
-        <label
-          for="poetry-sort-preview"
-          class="text-xs text-slate-600"
+      <form
+        method="get"
+        action="{{ url_for(
+          'public.article_section',
+          lang=lang,
+          section=section
+        ) }}"
+        class="flex flex-wrap items-center gap-2"
+      >
+
+        <input
+          type="hidden"
+          name="language"
+          value="{{ article_language }}"
         >
+
+        <input
+          type="hidden"
+          name="page"
+          value="1"
+        >
+
+        <label for="poetry-sort" class="text-xs text-slate-600">
           {{ 'ترتیب نمایش' if is_fa else 'Order by' }}
         </label>
 
         <select
-          id="poetry-sort-preview"
-          class="cursor-not-allowed rounded-lg
-                 border border-stone-300 bg-white
-                 px-3 py-2 text-sm text-slate-500"
+          id="poetry-sort"
+          name="sort"
+          onchange="this.form.submit()"
+          class="cursor-pointer rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-slate-700"
         >
-          <option>
+
+          <option
+            value="newest"
+            {% if sort == 'newest' %}selected{% endif %}
+          >
             {{ 'تازه‌ترین' if is_fa else 'Newest first' }}
           </option>
 
-          <option>
+          <option
+            value="oldest"
+            {% if sort == 'oldest' %}selected{% endif %}
+          >
             {{ 'قدیمی‌ترین' if is_fa else 'Oldest first' }}
           </option>
+
         </select>
-      </div>
+
+        <noscript>
+          <button
+            type="submit"
+            class="rounded-lg bg-teal-800 px-3 py-2 text-sm text-white"
+          >
+            {{ 'اعمال' if is_fa else 'Apply' }}
+          </button>
+        </noscript>
+
+      </form>
+
     </fieldset>
 
-    <p
-      id="poetry-filter-note"
-      class="mt-3 text-xs leading-relaxed text-slate-500"
-    >
-      {{ 'فیلترها و ترتیب نمایش فعلاً فقط بخشی از پیش‌نمایش طراحی هستند.'
-         if is_fa
-         else 'Language filters and sorting are currently design previews only.' }}
-    </p>
   </div>
 
-  <!-- Demo content notice -->
-  {% if demo %}
-    <p
-      class="mt-5 border-s-2 border-amber-500
-             ps-3 text-xs leading-relaxed text-slate-500"
-    >
-      {{ 'شعرها، نام شاعران و تاریخ‌های انتشار نمونه هستند.'
-         if is_fa
-         else 'Poems, poet names, and publication dates are sample content.' }}
-    </p>
-  {% endif %}
+  <!-- Published poems -->
+  {% if articles %}
 
-  <!-- Poetry article previews -->
-  {% if poetry_articles %}
+    {% with detail_endpoint='public.article_detail',
+            source_section=section %}
 
-    {% with articles=poetry_articles,
-            detail_endpoint='article_detail',
-            source_section='poetry' %}
       {% include "partials/article_grid.html" %}
+
     {% endwith %}
 
-    <!-- Pagination -->
-    {% include "partials/pagination.html" %}
-
-  {% else %}
+  {% elif total == 0 %}
 
     <!-- Empty poetry state -->
     <div class="py-20 text-center">
@@ -191,8 +205,9 @@
       </div>
 
       <h2 class="mt-5 font-serif text-2xl text-slate-900">
-        {{ 'هنوز شعری منتشر نشده است' if is_fa
-           else 'No poems published yet' }}
+        {{ 'هنوز شعری به این زبان منتشر نشده است'
+           if is_fa
+           else 'No poems published in this language yet' }}
       </h2>
 
       <p class="mx-auto mt-3 max-w-md text-sm leading-loose text-slate-600">
@@ -200,9 +215,42 @@
            if is_fa
            else 'New voices and verses will soon find their home here.' }}
       </p>
+
+    </div>
+
+  {% else %}
+
+    <!-- Requested page contains no poems -->
+    <div class="py-12 text-center">
+
+      <p class="text-sm text-slate-600">
+        {{ 'در این صفحه شعری برای نمایش وجود ندارد.'
+           if is_fa
+           else 'There are no poems on this page.' }}
+      </p>
+
+      <a
+        href="{{ url_for(
+          'public.article_section',
+          lang=lang,
+          section=section,
+          language=article_language,
+          sort=sort,
+          page=1
+        ) }}"
+        class="mt-4 inline-block text-sm font-medium
+               text-teal-800 hover:underline"
+      >
+        {{ 'بازگشت به صفحه اول' if is_fa
+           else 'Return to the first page' }}
+      </a>
+
     </div>
 
   {% endif %}
+
+  <!-- Shared pagination -->
+  {% include "partials/pagination.html" %}
 
 </div>
 {% endblock %}

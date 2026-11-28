@@ -37,7 +37,7 @@ class EditorialReview(db.Model):
             ondelete="RESTRICT"
         ),
         CheckConstraint(
-            "decision IN ('approved', 'changes_requested', 'rejected')",
+            "decision IN ('approved', 'changes_requested', 'rejected', 'archived')",
             name="ck_editorial_reviews_decision"
         ),
         Index(

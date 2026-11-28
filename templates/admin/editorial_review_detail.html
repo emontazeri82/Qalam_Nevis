@@ -1,0 +1,685 @@
+
+{% extends "admin/base.html" %}
+
+{% block title %}
+{{ "بررسی مقاله" if lang == "fa" else "Review Article" }} | Qalam Nevis
+{% endblock %}
+
+{% block content %}
+
+{% set fa = lang == "fa" %}
+{% set article = translation.article %}
+{% set author = article.author %}
+{% set category = article.category %}
+
+<!-- Page Header -->
+<header class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+
+    <div>
+        <h1 class="text-xl font-extrabold text-slate-900">
+            {{ "بررسی مقاله" if fa else "Article Review" }}
+        </h1>
+
+        <p class="mt-1 text-xs text-slate-500">
+            {{ "مرکز مدیریت قلم‌نویس" if fa else "Qalam Nevis Editorial Center" }}
+        </p>
+    </div>
+
+    <div class="flex items-center gap-3">
+        <a
+            href="{{ url_for('admin.editorial_reviews', lang=lang) }}"
+            class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-teal-700 transition hover:bg-teal-50"
+        >
+            <i data-lucide="arrow-left" class="h-4 w-4"></i>
+            {{ "بازگشت به بررسی‌ها" if fa else "Back to Reviews" }}
+        </a>
+
+        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-teal-700 text-white">
+            <i data-lucide="user-round" class="h-5 w-5"></i>
+        </div>
+    </div>
+</header>
+
+<!-- Hero -->
+<section
+    class="relative overflow-hidden rounded-3xl p-7 text-white shadow-xl sm:p-10"
+    style="background: linear-gradient(110deg, #134e4a 0%, #0f766e 55%, #0891b2 100%);"
+>
+    <div class="relative z-10 max-w-3xl">
+
+        <span class="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-xs font-bold">
+            <i data-lucide="clipboard-check" class="h-4 w-4"></i>
+            {{ "بررسی سردبیری" if fa else "EDITORIAL REVIEW" }}
+        </span>
+
+        <h2
+            class="mt-6 text-2xl font-extrabold leading-relaxed sm:text-3xl"
+            dir="{{ 'rtl' if translation.language == 'fa' else 'ltr' }}"
+        >
+            {{ translation.title }}
+        </h2>
+
+        <p class="mt-4 text-sm leading-7 text-teal-50">
+            {{
+                "محتوای مقاله را بررسی کنید و تصمیم سردبیری خود را ثبت کنید."
+                if fa else
+                "Review the article content and record your editorial decision."
+            }}
+        </p>
+
+    </div>
+
+    <div class="pointer-events-none absolute -bottom-20 -right-12 h-64 w-64 rounded-full bg-white/10 blur-2xl"></div>
+    <div class="pointer-events-none absolute -top-24 right-1/4 h-48 w-48 rounded-full bg-amber-300/15 blur-2xl"></div>
+</section>
+
+<!-- Main Layout -->
+<div class="mt-8 grid gap-6 xl:grid-cols-3">
+
+    <!-- LEFT: Article Preview -->
+    <div class="space-y-6 xl:col-span-2">
+
+        <!-- Article information -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+            <div class="flex flex-wrap items-center justify-between gap-4">
+
+                <h3 class="text-lg font-extrabold text-slate-900">
+                    {{ "اطلاعات مقاله" if fa else "Article Information" }}
+                </h3>
+
+                {% if translation.status == "submitted" %}
+                    <span class="rounded-full bg-amber-100 px-4 py-2 text-xs font-bold text-amber-800">
+                        {{ "ارسال‌شده" if fa else "Submitted" }}
+                    </span>
+                {% elif translation.status == "in_review" %}
+                    <span class="rounded-full bg-sky-100 px-4 py-2 text-xs font-bold text-sky-800">
+                        {{ "در حال بررسی" if fa else "In Review" }}
+                    </span>
+                {% elif translation.status == "approved" %}
+                    <span class="rounded-full bg-emerald-100 px-4 py-2 text-xs font-bold text-emerald-800">
+                        {{ "تأییدشده" if fa else "Approved" }}
+                    </span>
+                {% elif translation.status == "changes_requested" %}
+                    <span class="rounded-full bg-orange-100 px-4 py-2 text-xs font-bold text-orange-800">
+                        {{ "نیازمند اصلاح" if fa else "Changes Requested" }}
+                    </span>
+                {% elif translation.status == "rejected" %}
+                    <span class="rounded-full bg-red-100 px-4 py-2 text-xs font-bold text-red-800">
+                        {{ "ردشده" if fa else "Rejected" }}
+                    </span>
+                {% elif translation.status == "archived" %}
+                    <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-4 py-2 text-xs font-bold text-slate-700">
+
+                        <i
+                            data-lucide="archive"
+                            class="h-4 w-4"
+                        ></i>
+
+                        {{ "بایگانی‌شده" if fa else "Archived" }}
+
+                    </span>
+                {% else %}
+                    <span class="rounded-full bg-slate-100 px-4 py-2 text-xs font-bold text-slate-700">
+                        {{ translation.status | replace("_", " ") | title }}
+                    </span>
+                {% endif %}
+
+            </div>
+
+            <div class="mt-6 grid gap-5 border-t border-slate-100 pt-6 sm:grid-cols-2">
+
+                <!-- Author -->
+                <div class="flex items-center gap-3">
+                    <div class="flex h-11 w-11 items-center justify-center rounded-full bg-teal-100 font-bold text-teal-800">
+                        {{ (author.username or "?")[:1] | upper }}
+                    </div>
+
+                    <div>
+                        <p class="text-xs text-slate-400">
+                            {{ "نویسنده" if fa else "Author" }}
+                        </p>
+                        <p class="mt-1 text-sm font-bold text-slate-900">
+                            {{ author.username }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Category -->
+                <div>
+                    <p class="text-xs text-slate-400">
+                        {{ "دسته‌بندی" if fa else "Category" }}
+                    </p>
+                    <p class="mt-2 text-sm font-bold text-slate-900">
+                        {{ (category.name_fa if fa else category.name_en) if category else "—" }}
+                    </p>
+                </div>
+
+                <!-- Language -->
+                <div>
+                    <p class="text-xs text-slate-400">
+                        {{ "زبان" if fa else "Language" }}
+                    </p>
+                    <p class="mt-2 text-sm font-bold text-slate-900">
+                        {{ "فارسی" if translation.language == "fa" else "English" }}
+                    </p>
+                </div>
+
+                <!-- Submitted -->
+                <div>
+                    <p class="text-xs text-slate-400">
+                        {{ "تاریخ ارسال" if fa else "Submitted At" }}
+                    </p>
+                    <p class="mt-2 text-sm font-bold text-slate-900">
+                        {% if translation.submitted_at %}
+                            {{ translation.submitted_at.strftime("%Y-%m-%d %H:%M") }} UTC
+                        {% else %}
+                            —
+                        {% endif %}
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Full Article -->
+        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+
+            <div class="flex items-center gap-3 border-b border-slate-100 p-6">
+                <div class="rounded-xl bg-teal-100 p-3 text-teal-700">
+                    <i data-lucide="book-open" class="h-5 w-5"></i>
+                </div>
+
+                <div>
+                    <h3 class="text-lg font-extrabold">
+                        {{ "متن کامل مقاله" if fa else "Full Article Preview" }}
+                    </h3>
+                    <p class="mt-1 text-xs text-slate-400">
+                        {{ "محتوای ارسال‌شده توسط نویسنده" if fa else "Content submitted by the writer" }}
+                    </p>
+                </div>
+            </div>
+
+            <article
+                class="p-6 sm:p-9"
+                dir="{{ 'rtl' if translation.language == 'fa' else 'ltr' }}"
+            >
+                <h1 class="mb-6 text-2xl font-extrabold leading-relaxed text-slate-900">
+                    {{ translation.title }}
+                </h1>
+
+                {% if translation.summary %}
+                    <p class="mb-8 border-b border-slate-100 pb-6 text-base leading-8 text-slate-500">
+                        {{ translation.summary }}
+                    </p>
+                {% endif %}
+                
+                
+                <!-- Article Cover Image -->
+                {% if cover_image_url %}
+
+                    <figure class="mb-10">
+
+                        <div class="overflow-hidden rounded-2xl bg-slate-100 shadow-md">
+
+                            <img
+                                src="{{ cover_image_url }}"
+                                alt="{{ translation.title }}"
+                                class="block aspect-video w-full object-cover"
+                                loading="lazy"
+                            >
+
+                        </div>
+
+                        <figcaption class="mt-3 text-center text-xs text-slate-400">
+                            {{ "تصویر شاخص مقاله" if fa else "Article Cover Image" }}
+                        </figcaption>
+
+                    </figure>
+
+                {% endif %}
+
+
+                <div class="article-content prose prose-slate max-w-none leading-9 prose-headings:text-teal-950 prose-a:text-teal-700 prose-img:rounded-xl">
+                    {% if translation.body_html %}
+                        {{ translation.body_html | safe }}
+                    {% else %}
+                        <p class="text-sm text-slate-400">
+                            {{ "محتوایی برای نمایش وجود ندارد." if fa else "No article content available." }}
+                        </p>
+                    {% endif %}
+                </div>
+            </article>
+        </section>
+
+    </div>
+
+    <!-- RIGHT: Editorial Panel -->
+    <div class="space-y-6">
+
+        <!-- Decision Form -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+            <div class="flex items-center gap-3">
+                <div class="rounded-xl bg-amber-100 p-3 text-amber-700">
+                    <i data-lucide="clipboard-check" class="h-5 w-5"></i>
+                </div>
+
+                <div>
+                    <h3 class="text-lg font-extrabold">
+                        {{ "تصمیم سردبیری" if fa else "Editorial Decision" }}
+                    </h3>
+                    <p class="mt-1 text-xs text-slate-500">
+                        {{ "ثبت نتیجه بررسی" if fa else "Record your review" }}
+                    </p>
+                </div>
+            </div>
+
+            {% if available_decisions %}
+            <form
+                method="POST"
+                action="{{ url_for('admin.editorial_decision', lang=lang, translation_id=translation.id) }}"
+                class="mt-6 space-y-5"
+                id="decisionForm"
+                data-feedback-message="{{ 'لطفاً دلیل تصمیم خود را وارد کنید.' if fa else 'Please provide editorial feedback before continuing.' }}"
+                data-archive-message="{{ 'آیا از بایگانی این مقاله اطمینان دارید؟' if fa else 'Are you sure you want to archive this article? Its content and editorial history will be preserved.' }}"
+            >
+
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}"
+                >
+
+                <div>
+                    <label for="comment" class="mb-2 block text-sm font-bold text-slate-700">
+                        {{ "نظر سردبیر" if fa else "Editorial Feedback" }}
+                    </label>
+
+                    <textarea
+                        id="comment"
+                        name="comment"
+                        rows="6"
+                        placeholder="{{ 'توضیح دهید چه بخش‌هایی باید اصلاح شوند...' if fa else 'Explain what should be revised or why the article is being rejected...' }}"
+                        class="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-7 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                    ></textarea>
+
+                    <p class="mt-2 text-xs leading-5 text-slate-400">
+                        {{
+                            "برای درخواست اصلاحات، رد یا بایگانی مقاله، ثبت توضیح الزامی است."
+                            if fa else
+                            "Feedback is required when requesting changes, rejecting, or archiving an article."
+                        }}
+                    </p>
+                </div>
+
+                
+              <!-- Editorial Decision Actions -->
+              <div class="space-y-3">
+
+                  {% set actions = [
+                      {
+                          "value": "approved",
+                          "icon": "check-circle-2",
+                          "title": "تأیید مقاله" if fa else "Approve Article",
+                          "description": "آماده برای انتشار" if fa else "Accept for publication",
+                          "style": "border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800",
+                          "icon_style": "bg-white/15"
+                      },
+                      {
+                          "value": "changes_requested",
+                          "icon": "message-square-text",
+                          "title": "درخواست اصلاحات" if fa else "Request Changes",
+                          "description": "بازگشت به نویسنده برای اصلاح" if fa else "Return to the writer for revision",
+                          "style": "border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100",
+                          "icon_style": "bg-amber-100"
+                      },
+                      {
+                          "value": "rejected",
+                          "icon": "circle-x",
+                          "title": "رد مقاله" if fa else "Reject Article",
+                          "description": "رد این مقاله" if fa else "Decline this submission",
+                          "style": "border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100",
+                          "icon_style": "bg-rose-100"
+                      },
+                      {
+                          "value": "archived",
+                          "icon": "archive",
+                          "title": "بایگانی مقاله" if fa else "Archive Article",
+                          "description": "انتقال مقاله به بایگانی" if fa else "Move article to the archive",
+                          "style": "border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-200",
+                          "icon_style": "bg-slate-200"
+                      }
+                  ] %}
+
+                  {% for action in actions %}
+
+                      {% if action.value in available_decisions %}
+
+                          <button
+                              type="submit"
+                              name="decision"
+                              value="{{ action.value }}"
+                              class="group flex w-full items-center gap-3 rounded-2xl border p-3.5 text-start shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 {{ action.style }}"
+                          >
+
+                              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl {{ action.icon_style }}">
+
+                                  <i
+                                      data-lucide="{{ action.icon }}"
+                                      class="h-5 w-5"
+                                      aria-hidden="true"
+                                  ></i>
+
+                              </span>
+
+                              <span class="min-w-0 flex-1">
+
+                                  <span class="block text-sm font-extrabold">
+                                      {{ action.title }}
+                                  </span>
+
+                                  <span class="mt-1 block text-xs leading-5 opacity-75">
+                                      {{ action.description }}
+                                  </span>
+
+                              </span>
+
+                              <i
+                                  data-lucide="{{ 'chevron-left' if fa else 'chevron-right' }}"
+                                  class="h-4 w-4 shrink-0 opacity-50 transition group-hover:opacity-100"
+                                  aria-hidden="true"
+                              ></i>
+
+                          </button>
+
+                      {% endif %}
+
+                  {% endfor %}
+
+              </div>
+
+
+            </form>
+
+            {% else %}
+
+                <div class="mt-6 rounded-xl bg-slate-50 p-5 text-center">
+                    <i data-lucide="lock-keyhole" class="mx-auto h-7 w-7 text-slate-400"></i>
+
+                    <p class="mt-3 text-sm font-semibold text-slate-600">
+                        {{
+                            "این مقاله در وضعیت فعلی قابل بررسی مجدد نیست."
+                            if fa else
+                            "This article is not currently awaiting a review decision."
+                        }}
+                    </p>
+                </div>
+
+            {% endif %}
+
+        </section>
+
+        <!-- Editorial Guidance -->
+        <section class="rounded-2xl border border-teal-100 bg-teal-50 p-6">
+
+            <div class="flex items-center gap-2 text-teal-900">
+                <i data-lucide="info" class="h-5 w-5"></i>
+                <h3 class="text-sm font-extrabold">
+                    {{ "راهنمای سردبیری" if fa else "Editorial Guidelines" }}
+                </h3>
+            </div>
+
+            <div class="mt-4 space-y-3 text-sm leading-7 text-teal-800">
+
+                <p>
+                    <strong>{{ "تأیید:" if fa else "Approve:" }}</strong>
+                    {{ "مقاله برای انتشار آماده می‌شود." if fa else "The article becomes eligible for publication." }}
+                </p>
+
+                <p>
+                    <strong>{{ "درخواست اصلاحات:" if fa else "Request Changes:" }}</strong>
+                    {{ "نویسنده باید مقاله را اصلاح و دوباره ارسال کند." if fa else "The writer should revise and resubmit the article." }}
+                </p>
+
+                <p>
+                    <strong>{{ "رد:" if fa else "Reject:" }}</strong>
+                    {{ "مقاله رد می‌شود و دلیل آن ثبت خواهد شد." if fa else "The article is rejected and the reason is recorded." }}
+                </p>
+                <p>
+                    <strong>
+                        {{ "بایگانی:" if fa else "Archive:" }}
+                    </strong>
+
+                    {{
+                        "مقاله بدون حذف محتوا و تاریخچه آن به بایگانی منتقل می‌شود."
+                        if fa else
+                        "The article is archived without deleting its content or editorial history."
+                    }}
+                </p>
+
+            </div>
+        </section>
+
+        <!-- Admin Editing -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+            <div class="flex items-center gap-3">
+                <div class="rounded-xl bg-sky-100 p-3 text-sky-700">
+                    <i data-lucide="pencil-line" class="h-5 w-5"></i>
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">
+                        {{ "ویرایش توسط مدیر" if fa else "Administrator Editing" }}
+                    </h3>
+                    <p class="mt-1 text-xs text-slate-500">
+                        {{ "اصلاح مستقیم محتوای مقاله" if fa else "Direct article corrections" }}
+                    </p>
+                </div>
+            </div>
+
+            <p class="mt-5 text-sm leading-7 text-slate-500">
+                {{
+                    "مدیر می‌تواند پس از فعال‌سازی ویرایشگر مدیریتی، بخش‌های نامناسب را اصلاح کند. تغییرات باید در تاریخچه نسخه‌ها ثبت شوند."
+                    if fa else
+                    "Administrators will be able to correct inappropriate content directly. Changes should be recorded in the article revision history."
+                }}
+            </p>
+
+            <button
+                type="button"
+                disabled
+                class="mt-5 flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-5 py-3 text-sm font-bold text-slate-400"
+            >
+                <i data-lucide="pencil" class="h-4 w-4"></i>
+                {{ "ویرایش مقاله (به‌زودی)" if fa else "Edit Article (Coming Soon)" }}
+            </button>
+
+        </section>
+
+    </div>
+</div>
+
+
+{% include "admin/partials/editorial_confirmation.html" %}
+
+{% endblock %}
+
+
+
+
+{% block extra_js %}
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+
+        const form = document.getElementById("decisionForm");
+        const comment = document.getElementById("comment");
+
+        if (!form || !comment) {
+            return;
+        }
+
+        const feedbackMessage = form.dataset.feedbackMessage;
+
+        const validDecisions = [
+            "approved",
+            "changes_requested",
+            "rejected",
+            "archived"
+        ];
+
+        const feedbackRequiredDecisions = [
+            "changes_requested",
+            "rejected",
+            "archived"
+        ];
+
+        let confirmed = false;
+        let selectedSubmitter = null;
+
+
+        // Intercept editorial form submission
+        form.addEventListener("submit", (event) => {
+
+            const submitter = event.submitter;
+            const decision = submitter?.value;
+
+            if (!validDecisions.includes(decision)) {
+                event.preventDefault();
+                return;
+            }
+
+
+            // Validate editorial feedback
+            if (
+                feedbackRequiredDecisions.includes(decision)
+                && !comment.value.trim()
+            ) {
+                event.preventDefault();
+
+                confirmed = false;
+
+                comment.setCustomValidity(feedbackMessage);
+                comment.reportValidity();
+                comment.focus();
+
+                return;
+            }
+
+
+            // Allow submission after confirmation
+            if (confirmed) {
+                confirmed = false;
+                return;
+            }
+
+
+            // Prevent immediate form submission
+            event.preventDefault();
+
+
+            // Find the corresponding confirmation dialog
+            const dialog = document.getElementById(
+                `confirmation-${decision}`
+            );
+
+            if (!dialog) {
+                return;
+            }
+
+
+            // Remember the original decision button
+            selectedSubmitter = submitter;
+
+
+            // Open the confirmation popup
+            dialog.showModal();
+
+        });
+
+
+        // Clear feedback validation when typing
+        comment.addEventListener("input", () => {
+
+            comment.setCustomValidity("");
+
+        });
+
+
+        // Manage all editorial confirmation dialogs
+        const dialogs = document.querySelectorAll(
+            'dialog[id^="confirmation-"]'
+        );
+
+        dialogs.forEach((dialog) => {
+
+
+            // Cancel and close buttons
+            const closeButtons = dialog.querySelectorAll(
+                "[data-close-dialog]"
+            );
+
+            closeButtons.forEach((button) => {
+
+                button.addEventListener("click", () => {
+
+                    dialog.close();
+
+                });
+
+            });
+
+
+            // Reset selection when the dialog closes
+            dialog.addEventListener("close", () => {
+
+                selectedSubmitter = null;
+
+            });
+
+
+            // Confirm decision button
+            const confirmButton = dialog.querySelector(
+                "[data-confirm-decision]"
+            );
+
+            if (!confirmButton) {
+                return;
+            }
+
+            confirmButton.addEventListener("click", () => {
+
+                const decision = confirmButton.dataset.confirmDecision;
+
+                if (
+                    !selectedSubmitter
+                    || selectedSubmitter.value !== decision
+                ) {
+                    return;
+                }
+
+                const submitter = selectedSubmitter;
+
+                dialog.close();
+
+                confirmed = true;
+
+                form.requestSubmit(submitter);
+
+                confirmed = false;
+
+            });
+
+        });
+
+    });
+</script>
+
+{% endblock %}
+
+
+
+
+

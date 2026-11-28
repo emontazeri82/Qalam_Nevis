@@ -127,7 +127,7 @@
   {% endif %}
 
   <!-- Shared article grid -->
-  {% with articles=archive_articles, detail_endpoint='article_detail', source_section='archive' %}
+  {% with articles=archive_articles, detail_endpoint='public.article_detail', source_section='archive' %}
     {% include "partials/article_grid.html" %}
   {% endwith %}
 

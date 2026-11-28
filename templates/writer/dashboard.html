@@ -985,18 +985,69 @@
                   >
                     {{ status_names.get(status, status|replace("_", " ")|title) }}
                   </span>
-
-                  <!-- Language -->
-
-                  <span
-                    class="rounded-lg border border-stone-200
-                           px-2.5 py-1 text-[11px]
-                           font-bold text-slate-500"
-                  >
+                
+                <!-- Language -->
+                <span class="rounded-lg border border-stone-200 px-2.5 py-1 text-[11px] font-bold text-slate-500">
                     {{ article.language|default("EN") }}
-                  </span>
+                </span>
 
-                </div>
+              </div>
+
+                
+              <!-- Editorial Feedback Notification -->
+              {% if article.status == "changes_requested" %}
+
+                  {% set feedback_reviews = (
+                      article.reviews
+                      | selectattr("decision", "equalto", "changes_requested")
+                      | list
+                  ) %}
+
+                  {% if feedback_reviews %}
+
+                      <div class="flex items-start gap-3 rounded-xl
+                                  border border-amber-200 bg-amber-50 p-3">
+
+                          <!-- Feedback icon -->
+                          <svg
+                              class="mt-0.5 h-5 w-5 shrink-0 text-amber-700"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.7"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                          >
+                              <path d="M4 5h16v12H8l-4 3V5Z"/>
+                              <path d="M8 9h8M8 13h5"/>
+                          </svg>
+
+                          <!-- Notification text -->
+                          <div class="min-w-0">
+
+                              <p class="text-xs font-bold text-amber-900">
+                                  {{ "بازخورد سردبیر موجود است"
+                                    if fa else
+                                    "Editorial feedback available" }}
+                              </p>
+
+                              <p class="mt-1 text-xs leading-5 text-amber-700">
+                                  {{ "برای مشاهده نظر سردبیر، مقاله را باز کنید."
+                                    if fa else
+                                    "Open the article to review the editor's comments." }}
+                              </p>
+
+                          </div>
+
+                      </div>
+
+                  {% endif %}
+
+              {% endif %}
+
+
+                <!-- Card footer follows here -->
 
                 <div
                   class="mt-auto flex flex-wrap items-center
@@ -1008,7 +1059,22 @@
                     {{ article.date|default("") }}
                   </span>
 
-                  {% if article.status == "draft" %}
+                  
+                  {% if article.status == "changes_requested" %}
+
+                      <a
+                          href="{{ url_for(
+                              'writer.writer_edit_article',
+                              lang=lang,
+                              article_id=article.article_id
+                          ) }}"
+                          class="inline-flex items-center gap-2 rounded-xl bg-amber-100 px-4 py-2 text-xs font-bold text-amber-900 hover:bg-amber-200"
+                      >
+                          {{ "اصلاح مقاله" if fa else "Revise Article" }}
+                      </a>
+
+                  {% elif article.status == "draft" %}
+
 
                     <a
                       href="{{ url_for('writer.writer_edit_article',
@@ -1117,6 +1183,8 @@
       </div>
 
     </section>
+    
+
 
     <!-- ==========================================
          FOOTER MESSAGE

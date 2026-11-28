@@ -1,0 +1,494 @@
+{% extends "admin/base.html" %}
+
+{% block title %}
+{{ "بررسی مقالات" if lang == "fa" else "Editorial Reviews" }} | Qalam Nevis
+{% endblock %}
+
+{% block content %}
+{% set fa = lang == "fa" %}
+{% set pending = submissions | selectattr("status", "equalto", "submitted") | list %}
+{% set reviewing = submissions | selectattr("status", "equalto", "in_review") | list %}
+
+<!-- Editorial Reviews toolbar -->
+<header class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+
+    <div>
+        <h1 class="text-xl font-extrabold text-slate-900">
+            {{ "بررسی مقالات" if fa else "Editorial Reviews" }}
+        </h1>
+
+        <p class="mt-1 text-xs text-slate-500">
+            {{ "مرکز مدیریت قلم‌نویس" if fa else "Qalam Nevis Control Center" }}
+        </p>
+    </div>
+
+    <div class="flex items-center gap-3">
+
+        <a
+            href="{{ url_for('admin.admin_dashboard', lang=lang) }}"
+            class="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-teal-700 transition hover:bg-teal-50"
+        >
+            {{ "بازگشت به داشبورد" if fa else "Back to Dashboard" }}
+        </a>
+
+        <button
+            type="button"
+            disabled
+            aria-label="{{ 'اعلان‌ها' if fa else 'Notifications' }}"
+            class="relative rounded-xl border border-slate-200 p-2 opacity-60"
+        >
+            <i data-lucide="bell" class="h-5 w-5"></i>
+        </button>
+
+        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-teal-700 text-white">
+            <i data-lucide="user-round" class="h-5 w-5"></i>
+        </div>
+
+    </div>
+</header>
+
+<!-- Background decoration -->
+<div class="pointer-events-none fixed inset-0 overflow-hidden">
+    <div class="absolute -top-40 -right-40 h-96 w-96 rounded-full bg-teal-100/50 blur-3xl"></div>
+    <div class="absolute top-1/2 -left-40 h-96 w-96 rounded-full bg-cyan-100/40 blur-3xl"></div>
+</div>
+
+<main class="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+
+    <!-- Hero -->
+    <section class="relative overflow-hidden rounded-3xl bg-teal-950 px-7 py-10 text-white shadow-xl sm:px-10 sm:py-12">
+
+        <div class="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-teal-500/20 blur-3xl"></div>
+        <div class="absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-cyan-400/15 blur-3xl"></div>
+
+        <div class="relative z-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+
+            <div class="max-w-2xl">
+
+                <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-bold tracking-widest text-teal-100">
+                    <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+                    {{ "مرکز سردبیری" if fa else "EDITORIAL WORKSPACE" }}
+                </div>
+
+                <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">
+                    {{ "بررسی مقالات" if fa else "Editorial Reviews" }}
+                </h1>
+
+                <p class="mt-4 max-w-xl text-sm leading-8 text-teal-100 sm:text-base">
+                    {{
+                        "مقالات ارسال‌شده توسط نویسندگان را مشاهده و برای بررسی آماده کنید."
+                        if fa else
+                        "Manage submitted articles, review new stories, and keep the editorial workflow organized."
+                    }}
+                </p>
+
+            </div>
+
+            <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl border border-white/15 bg-white/10 text-amber-300">
+                <svg class="h-10 w-10" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M9 3.75h6A2.25 2.25 0 0 1 17.25 6v.75h.75A2.25 2.25 0 0 1 20.25 9v9A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V9A2.25 2.25 0 0 1 6 6.75h.75V6A2.25 2.25 0 0 1 9 3.75Z"/>
+                </svg>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Statistics -->
+    <section class="mt-8 grid gap-5 sm:grid-cols-3">
+
+        <!-- Total -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-100 text-teal-700">
+                    <span class="text-2xl">▤</span>
+                </div>
+                <span class="text-xs font-bold text-slate-400">
+                    {{ "کل صف" if fa else "TOTAL QUEUE" }}
+                </span>
+            </div>
+
+            <p class="mt-6 text-3xl font-extrabold text-slate-900">
+                {{ submissions | length }}
+            </p>
+            <p class="mt-2 text-sm text-slate-500">
+                {{ "مقالات در صف بررسی" if fa else "Articles in review queue" }}
+            </p>
+        </div>
+
+        <!-- Submitted -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+                    <span class="text-2xl">◷</span>
+                </div>
+                <span class="text-xs font-bold text-amber-600">
+                    {{ "در انتظار" if fa else "PENDING" }}
+                </span>
+            </div>
+
+            <p class="mt-6 text-3xl font-extrabold text-slate-900">
+                {{ pending | length }}
+            </p>
+            <p class="mt-2 text-sm text-slate-500">
+                {{ "ارسال‌شده برای بررسی" if fa else "Awaiting first review" }}
+            </p>
+        </div>
+
+        <!-- In review -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-100 text-sky-700">
+                    <span class="text-2xl">◎</span>
+                </div>
+                <span class="text-xs font-bold text-sky-600">
+                    {{ "در حال بررسی" if fa else "IN REVIEW" }}
+                </span>
+            </div>
+
+            <p class="mt-6 text-3xl font-extrabold text-slate-900">
+                {{ reviewing | length }}
+            </p>
+            <p class="mt-2 text-sm text-slate-500">
+                {{ "مقالات در حال بررسی" if fa else "Under editorial review" }}
+            </p>
+        </div>
+
+    </section>
+
+    <!-- Review queue -->
+    <section class="mt-8 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+
+        <!-- Queue heading -->
+        <div class="flex flex-col gap-4 border-b border-slate-100 p-6 sm:flex-row sm:items-center sm:justify-between">
+
+            <div>
+                <h2 class="text-xl font-extrabold text-slate-900">
+                    {{ "صف بررسی مقالات" if fa else "Article Review Queue" }}
+                </h2>
+
+                <p class="mt-2 text-sm text-slate-500">
+                    {{
+                        "فهرست مقالاتی که به بررسی سردبیری نیاز دارند."
+                        if fa else
+                        "Articles currently awaiting editorial attention."
+                    }}
+                </p>
+            </div>
+
+            <span class="inline-flex w-fit items-center gap-2 rounded-full bg-teal-50 px-4 py-2 text-xs font-bold text-teal-800">
+                <span class="h-2 w-2 rounded-full bg-teal-500"></span>
+                {{ submissions | length }}
+                {{ "مقاله" if fa else "Articles" }}
+            </span>
+        </div>
+
+        <!-- Search and filters -->
+        <div class="flex flex-col gap-4 border-b border-slate-100 bg-slate-50/60 p-5 md:flex-row">
+
+            <div class="relative flex-1">
+                <svg
+                    class="absolute top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 {{ 'right-4' if fa else 'left-4' }}"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                >
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="m20 20-4-4"></path>
+                </svg>
+
+                <input
+                    id="articleSearch"
+                    type="search"
+                    placeholder="{{ 'جست‌وجوی عنوان یا نویسنده...' if fa else 'Search by article title or author...' }}"
+                    class="w-full rounded-xl border border-slate-200 bg-white py-3.5 text-sm outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100 {{ 'pr-12 pl-4' if fa else 'pl-12 pr-4' }}"
+                >
+            </div>
+
+            <select
+                id="statusFilter"
+                class="rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-medium text-slate-700 outline-none focus:border-teal-500"
+            >
+                <option value="all">
+                    {{ "همه وضعیت‌ها" if fa else "All Statuses" }}
+                </option>
+                <option value="submitted">
+                    {{ "ارسال‌شده" if fa else "Submitted" }}
+                </option>
+                <option value="in_review">
+                    {{ "در حال بررسی" if fa else "In Review" }}
+                </option>
+            </select>
+
+            <select
+                id="languageFilter"
+                class="rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-medium text-slate-700 outline-none focus:border-teal-500"
+            >
+                <option value="all">
+                    {{ "همه زبان‌ها" if fa else "All Languages" }}
+                </option>
+                <option value="en">English</option>
+                <option value="fa">فارسی</option>
+            </select>
+
+        </div>
+
+        <!-- Table -->
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[850px] text-sm">
+
+                <thead class="bg-slate-50 text-slate-500">
+                    <tr>
+                        <th class="px-6 py-5 text-start font-bold">
+                            {{ "مقاله" if fa else "Article" }}
+                        </th>
+                        <th class="px-5 py-5 text-start font-bold">
+                            {{ "نویسنده" if fa else "Author" }}
+                        </th>
+                        <th class="px-5 py-5 text-start font-bold">
+                            {{ "تاریخ ارسال" if fa else "Submitted" }}
+                        </th>
+                        <th class="px-5 py-5 text-start font-bold">
+                            {{ "وضعیت" if fa else "Status" }}
+                        </th>
+                        <th class="px-6 py-5 text-end font-bold">
+                            {{ "عملیات" if fa else "Actions" }}
+                        </th>
+                    </tr>
+                </thead>
+
+                <tbody id="articlesTable" class="divide-y divide-slate-100">
+
+                    {% for translation in submissions %}
+
+                    {% set author = translation.article.author %}
+                    {% set category = translation.article.category %}
+
+                    <tr
+                        class="article-row"
+                        data-status="{{ translation.status }}"
+                        data-language="{{ translation.language }}"
+                        data-search="{{ (translation.title ~ ' ' ~ (author.username or '')) | lower }}"
+                    >
+
+                        <!-- Article -->
+                        <td class="px-6 py-6">
+                            <div class="flex items-start gap-4">
+
+                                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+                                    <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5v-12ZM4 17.5A2.5 2.5 0 0 1 6.5 15H20"/>
+                                    </svg>
+                                </div>
+
+                                <div class="min-w-0">
+                                    <p class="max-w-xs font-bold text-slate-900" dir="{{ 'rtl' if translation.language == 'fa' else 'ltr' }}">
+                                        {{ translation.title }}
+                                    </p>
+
+                                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                                        <span class="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-600">
+                                            {{ category.name_fa if fa else category.name_en }}
+                                        </span>
+
+                                        <span class="rounded-md bg-teal-50 px-2 py-1 text-xs font-bold text-teal-700">
+                                            {{ translation.language | upper }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </td>
+
+                        <!-- Author -->
+                        <td class="px-5 py-6">
+                            <div class="flex items-center gap-3">
+                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-teal-100 font-bold text-teal-800">
+                                    {{ (author.username or "?")[:1] | upper }}
+                                </div>
+
+                                <div>
+                                    <p class="font-semibold text-slate-800">
+                                        {{ author.username }}
+                                    </p>
+                                    <p class="mt-1 text-xs text-slate-400">
+                                        {{ "نویسنده" if fa else "Author" }}
+                                    </p>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- Date -->
+                        <td class="px-5 py-6 text-slate-500">
+                            {% if translation.submitted_at %}
+                                <span class="font-medium">
+                                    {{ translation.submitted_at.strftime("%Y-%m-%d") }}
+                                </span>
+                                <p class="mt-1 text-xs text-slate-400">
+                                    {{ translation.submitted_at.strftime("%H:%M") }} UTC
+                                </p>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+
+                        <!-- Status -->
+                        <td class="px-5 py-6">
+
+                            {% if translation.status == "submitted" %}
+                                <span class="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-2 text-xs font-bold text-amber-800">
+                                    <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+                                    {{ "ارسال‌شده" if fa else "Submitted" }}
+                                </span>
+
+                            {% elif translation.status == "in_review" %}
+                                <span class="inline-flex items-center gap-2 rounded-full bg-sky-100 px-3 py-2 text-xs font-bold text-sky-800">
+                                    <span class="h-2 w-2 rounded-full bg-sky-500"></span>
+                                    {{ "در حال بررسی" if fa else "In Review" }}
+                                </span>
+                            {% endif %}
+
+                        </td>
+                        
+                        <!-- Actions -->
+                        <td class="px-6 py-6 text-end">
+
+                            <a
+                                href="{{ url_for('admin.editorial_review_detail', lang=lang, translation_id=translation.id) }}"
+                                class="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-teal-800"
+                            >
+                                <i data-lucide="eye" class="h-4 w-4"></i>
+
+                                {{ "بررسی مقاله" if fa else "Review Article" }}
+
+                                <span>{{ "←" if fa else "→" }}</span>
+                            </a>
+
+                        </td>
+
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Empty state -->
+        <div id="emptyState" class="hidden px-6 py-16 text-center">
+
+            <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-teal-50 text-teal-600">
+                <svg class="h-10 w-10" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M4 5h16v14H4z"/>
+                </svg>
+            </div>
+
+            <h3 class="mt-6 text-lg font-extrabold text-slate-900">
+                {{ "مقاله‌ای یافت نشد" if fa else "No Articles Found" }}
+            </h3>
+
+            <p class="mx-auto mt-2 max-w-sm text-sm leading-7 text-slate-500">
+                {{
+                    "در حال حاضر مقاله‌ای مطابق با جست‌وجو یا فیلتر انتخاب‌شده وجود ندارد."
+                    if fa else
+                    "There are no articles matching your current search or selected filters."
+                }}
+            </p>
+        </div>
+
+        <!-- Footer -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/60 px-6 py-5">
+
+            <p class="text-xs text-slate-500">
+                {{ "نمایش" if fa else "Showing" }}
+                <span id="visibleCount" class="font-bold text-slate-800">
+                    {{ submissions | length }}
+                </span>
+                {{ "از" if fa else "of" }}
+                {{ submissions | length }}
+                {{ "مقاله" if fa else "articles" }}
+            </p>
+
+            <span class="text-xs font-medium text-slate-400">
+                Qalam Nevis · Editorial Workspace
+            </span>
+        </div>
+
+    </section>
+
+    <!-- Bottom message -->
+    <div class="mt-8 flex items-start gap-3 rounded-2xl border border-teal-100 bg-teal-50 p-5">
+        <span class="text-xl text-teal-700">ⓘ</span>
+
+        <div>
+            <p class="text-sm font-bold text-teal-950">
+                {{ "گردش کار سردبیری" if fa else "Editorial Workflow" }}
+            </p>
+
+            <p class="mt-2 text-sm leading-7 text-teal-800">
+                {{
+                    "مقالات ارسال‌شده در این بخش نمایش داده می‌شوند. در مرحله بعد، امکان مشاهده کامل مقاله، تأیید، رد و درخواست اصلاحات اضافه خواهد شد."
+                    if fa else
+                    "Submitted articles appear here automatically. Full article previews, approvals, rejections, and revision requests will be added in the next development stage."
+                }}
+            </p>
+        </div>
+    </div>
+
+    <!-- Page footer -->
+    <footer class="py-10 text-center text-xs text-slate-400">
+        © Qalam Nevis · {{ "مرکز مدیریت محتوا" if fa else "Content Management Center" }}
+    </footer>
+
+</main>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const searchInput = document.getElementById("articleSearch");
+        const statusFilter = document.getElementById("statusFilter");
+        const languageFilter = document.getElementById("languageFilter");
+        const rows = Array.from(document.querySelectorAll(".article-row"));
+        const emptyState = document.getElementById("emptyState");
+        const visibleCount = document.getElementById("visibleCount");
+
+        function filterArticles() {
+            const search = searchInput.value.trim().toLowerCase();
+            const status = statusFilter.value;
+            const language = languageFilter.value;
+
+            let count = 0;
+
+            rows.forEach(row => {
+                const matchesSearch = row.dataset.search.includes(search);
+                const matchesStatus =
+                    status === "all" || row.dataset.status === status;
+                const matchesLanguage =
+                    language === "all" || row.dataset.language === language;
+
+                const visible =
+                    matchesSearch && matchesStatus && matchesLanguage;
+
+                row.classList.toggle("hidden", !visible);
+
+                if (visible) {
+                    count++;
+                }
+            });
+
+            visibleCount.textContent = count;
+            emptyState.classList.toggle("hidden", count !== 0);
+        }
+
+        searchInput.addEventListener("input", filterArticles);
+        statusFilter.addEventListener("change", filterArticles);
+        languageFilter.addEventListener("change", filterArticles);
+
+        filterArticles();
+    });
+</script>
+{% endblock %}

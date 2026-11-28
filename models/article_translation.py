@@ -3,6 +3,8 @@ from datetime import datetime
 from uuid import UUID
 from typing import TYPE_CHECKING
 
+from math import ceil
+
 from sqlalchemy import (
     String,
     Text,
@@ -245,3 +247,13 @@ class ArticleTranslation(db.Model):
         "ArticleRevision",
         back_populates="translation"
     )
+    @property
+    def reading_minutes(self) -> int:
+        if not self.body_text:
+            return 0
+
+        words_per_minute: int = 50
+        word_count: int = len(self.body_text.split())
+
+        return ceil(word_count / words_per_minute)
+        

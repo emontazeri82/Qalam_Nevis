@@ -1,0 +1,1991 @@
+
+{% extends "admin/base.html" %}
+
+{% set fa = lang == "fa" %}
+
+{% block title %}
+    {{ "همه مقالات" if fa else "All Articles" }}
+{% endblock %}
+
+
+{% block content %}
+
+{# ==========================================================
+   Editorial Status Configuration
+   ========================================================== #}
+
+{% set groups = [
+    {
+        "key": "published",
+        "label": "منتشرشده" if fa else "Published",
+        "description": "مقالات تأیید و منتشرشده" if fa
+            else "Approved and published articles",
+        "icon": "book-open-check",
+        "style": "border-emerald-200 bg-emerald-50",
+        "text_style": "text-emerald-800",
+        "icon_style": "bg-emerald-100 text-emerald-700",
+        "active_style": "ring-2 ring-emerald-500 ring-offset-2"
+    },
+    {
+        "key": "archived",
+        "label": "بایگانی‌شده" if fa else "Archived",
+        "description": "مقالات منتقل‌شده به بایگانی" if fa
+            else "Articles moved to the archive",
+        "icon": "archive",
+        "style": "border-slate-200 bg-slate-50",
+        "text_style": "text-slate-700",
+        "icon_style": "bg-slate-200 text-slate-700",
+        "active_style": "ring-2 ring-slate-500 ring-offset-2"
+    },
+    {
+        "key": "rejected",
+        "label": "ردشده" if fa else "Rejected",
+        "description": "مقالات ردشده توسط سردبیر" if fa
+            else "Articles declined by editors",
+        "icon": "circle-x",
+        "style": "border-rose-200 bg-rose-50",
+        "text_style": "text-rose-800",
+        "icon_style": "bg-rose-100 text-rose-700",
+        "active_style": "ring-2 ring-rose-500 ring-offset-2"
+    },
+    {
+        "key": "changes_requested",
+        "label": "نیازمند اصلاح" if fa else "Changes Requested",
+        "description": "مقالات بازگردانده‌شده برای اصلاح" if fa
+            else "Articles awaiting writer revisions",
+        "icon": "message-square-text",
+        "style": "border-amber-200 bg-amber-50",
+        "text_style": "text-amber-800",
+        "icon_style": "bg-amber-100 text-amber-700",
+        "active_style": "ring-2 ring-amber-500 ring-offset-2"
+    }
+] %}
+
+
+{# ==========================================================
+   Actual Database Status Labels
+   ========================================================== #}
+
+{% set status_labels = {
+    "approved": "تأییدشده" if fa else "Approved",
+    "published": "منتشرشده" if fa else "Published",
+    "archived": "بایگانی‌شده" if fa else "Archived",
+    "rejected": "ردشده" if fa else "Rejected",
+    "changes_requested": "نیازمند اصلاح" if fa
+        else "Changes Requested"
+} %}
+
+
+{% set status_styles = {
+    "approved": "border-emerald-200 bg-emerald-50 text-emerald-700",
+    "published": "border-emerald-200 bg-emerald-50 text-emerald-700",
+    "archived": "border-slate-200 bg-slate-100 text-slate-700",
+    "rejected": "border-rose-200 bg-rose-50 text-rose-700",
+    "changes_requested": "border-amber-200 bg-amber-50 text-amber-800"
+} %}
+
+
+{% set status_icons = {
+    "approved": "check-circle-2",
+    "published": "book-open-check",
+    "archived": "archive",
+    "rejected": "circle-x",
+    "changes_requested": "message-square-text"
+} %}
+
+
+{% set current_group = (
+    groups
+    | selectattr("key", "equalto", active_status)
+    | first
+) %}
+
+
+{# ==========================================================
+   Reusable Pagination URL
+   ========================================================== #}
+
+{% macro page_url(target_page) -%}
+    {{ url_for(
+        "admin.all_articles",
+        lang=lang,
+        status=active_status,
+        search=search,
+        category=selected_category,
+        language=selected_language,
+        sort=selected_sort,
+        per_page=per_page,
+        page=target_page
+    ) }}
+{%- endmacro %}
+
+
+<div class="mx-auto max-w-[1600px] space-y-7 pb-10">
+
+
+    <!-- ====================================================
+         PAGE HEADER
+         ==================================================== -->
+
+    <section class="relative overflow-hidden rounded-3xl
+                    border border-slate-200 bg-white
+                    shadow-sm">
+
+        <!-- Decorative Background -->
+        <div class="pointer-events-none absolute
+                    -end-20 -top-24 h-72 w-72
+                    rounded-full bg-slate-100/80 blur-3xl">
+        </div>
+
+        <div class="pointer-events-none absolute
+                    -bottom-24 end-40 h-48 w-48
+                    rounded-full bg-emerald-50 blur-3xl">
+        </div>
+
+        <div class="relative flex flex-col gap-6
+                    p-6 sm:p-8 lg:flex-row
+                    lg:items-center lg:justify-between">
+
+            <div class="min-w-0">
+
+                <div class="mb-4 inline-flex items-center
+                            gap-2 rounded-full border
+                            border-slate-200 bg-slate-50
+                            px-3 py-1.5 text-xs font-bold
+                            text-slate-600">
+
+                    <i data-lucide="library-big"
+                       class="h-4 w-4"
+                       aria-hidden="true"></i>
+
+                    {{ "کتابخانه محتوا" if fa
+                       else "Content Library" }}
+
+                </div>
+
+                <h1 class="text-3xl font-extrabold
+                           tracking-tight text-slate-900
+                           sm:text-4xl">
+
+                    {{ "همه مقالات" if fa else "All Articles" }}
+
+                </h1>
+
+                <p class="mt-3 max-w-2xl text-sm
+                          leading-7 text-slate-500">
+
+                    {{ "مشاهده و پیگیری مقالات بر اساس وضعیت و تصمیم‌های سردبیری."
+                       if fa else
+                       "Browse and monitor articles across their editorial lifecycle, organized by status and editorial decisions." }}
+
+                </p>
+
+            </div>
+
+
+            <!-- Total Article Counter -->
+            <div class="flex shrink-0 items-center gap-4
+                        rounded-2xl border border-slate-200
+                        bg-white/90 p-5 shadow-sm">
+
+                <span class="flex h-14 w-14 items-center
+                             justify-center rounded-2xl
+                             bg-slate-900 text-white">
+
+                    <i data-lucide="files"
+                       class="h-7 w-7"
+                       aria-hidden="true"></i>
+
+                </span>
+
+                <div>
+
+                    <p class="text-xs font-semibold
+                              text-slate-500">
+
+                        {{ "مجموع مقالات" if fa
+                           else "Total Articles" }}
+
+                    </p>
+
+                    <p class="mt-1 text-3xl font-extrabold
+                              tabular-nums text-slate-900">
+
+                        {{ total_articles }}
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ====================================================
+         FOUR EDITORIAL STATUS CARDS
+         ==================================================== -->
+
+    <section aria-label="{{ 'وضعیت مقالات' if fa
+                            else 'Article statuses' }}">
+
+        <div class="mb-4 flex flex-wrap items-center
+                    justify-between gap-3">
+
+            <div>
+
+                <h2 class="text-lg font-extrabold
+                           text-slate-900">
+
+                    {{ "وضعیت مقالات" if fa
+                       else "Editorial Status" }}
+
+                </h2>
+
+                <p class="mt-1 text-xs text-slate-500">
+
+                    {{ "برای مشاهده مقالات، یک وضعیت را انتخاب کنید."
+                       if fa else
+                       "Select a status to explore its articles." }}
+
+                </p>
+
+            </div>
+
+            <span class="inline-flex items-center gap-2
+                         rounded-full border border-slate-200
+                         bg-white px-3 py-1.5 text-xs
+                         font-semibold text-slate-500">
+
+                <i data-lucide="layers"
+                   class="h-3.5 w-3.5"
+                   aria-hidden="true"></i>
+
+                {{ "۴ وضعیت سردبیری" if fa
+                   else "4 editorial statuses" }}
+
+            </span>
+
+        </div>
+
+
+        <div class="grid grid-cols-1 gap-4
+                    sm:grid-cols-2 xl:grid-cols-4">
+
+            {% for group in groups %}
+
+            <a
+                href="{{ url_for(
+                    'admin.all_articles',
+                    lang=lang,
+                    status=group.key,
+                    search=search,
+                    category=selected_category,
+                    language=selected_language,
+                    sort=selected_sort,
+                    per_page=per_page,
+                    page=1
+                ) }}"
+
+                {% if active_status == group.key %}
+                    aria-current="page"
+                {% endif %}
+
+                class="group relative flex min-h-[190px]
+                       flex-col rounded-2xl border p-5
+                       shadow-sm transition-all duration-200
+                       hover:-translate-y-1 hover:shadow-md
+                       focus-visible:outline-2
+                       focus-visible:outline-offset-4
+                       {{ group.style }}
+                       {{ group.active_style
+                          if active_status == group.key
+                          else '' }}"
+            >
+
+                <div class="flex items-center
+                            justify-between gap-3">
+
+                    <span class="flex h-12 w-12
+                                 items-center justify-center
+                                 rounded-xl
+                                 {{ group.icon_style }}">
+
+                        <i data-lucide="{{ group.icon }}"
+                           class="h-6 w-6"
+                           aria-hidden="true"></i>
+
+                    </span>
+
+                    {% if active_status == group.key %}
+
+                        <span class="{{ group.text_style }}">
+
+                            <i data-lucide="check-circle-2"
+                               class="h-5 w-5"
+                               aria-hidden="true"></i>
+
+                        </span>
+
+                    {% else %}
+
+                        <i data-lucide="{{ 'arrow-up-left'
+                                           if fa else
+                                           'arrow-up-right' }}"
+                           class="h-5 w-5 text-slate-400
+                                  transition-transform
+                                  group-hover:-translate-y-0.5"
+                           aria-hidden="true"></i>
+
+                    {% endif %}
+
+                </div>
+
+                <div class="mt-5">
+
+                    <p class="text-3xl font-extrabold
+                              tabular-nums
+                              {{ group.text_style }}">
+
+                        {{ status_counts.get(group.key, 0) }}
+
+                    </p>
+
+                    <h3 class="mt-2 text-sm font-extrabold
+                               {{ group.text_style }}">
+
+                        {{ group.label }}
+
+                    </h3>
+
+                    <p class="mt-2 text-xs leading-5
+                              {{ group.text_style }}
+                              opacity-75">
+
+                        {{ group.description }}
+
+                    </p>
+
+                </div>
+
+            </a>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+
+    <!-- ====================================================
+         SEARCH AND FILTERS
+         ==================================================== -->
+
+    <section class="rounded-3xl border border-slate-200
+                    bg-white shadow-sm">
+
+        <div class="flex flex-wrap items-center
+                    justify-between gap-4 border-b
+                    border-slate-100 px-5 py-5 sm:px-6">
+
+            <div class="flex items-center gap-3">
+
+                <span class="flex h-10 w-10 items-center
+                             justify-center rounded-xl
+                             bg-slate-100 text-slate-600">
+
+                    <i data-lucide="sliders-horizontal"
+                       class="h-5 w-5"
+                       aria-hidden="true"></i>
+
+                </span>
+
+                <div>
+
+                    <h2 class="text-sm font-extrabold
+                               text-slate-900">
+
+                        {{ "جستجو و فیلترها" if fa
+                           else "Search & Filters" }}
+
+                    </h2>
+
+                    <p class="mt-1 text-xs text-slate-500">
+
+                        {{ "مقالات مورد نظر خود را پیدا کنید."
+                           if fa else
+                           "Find the articles you are looking for." }}
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            {% if search or selected_category
+                  or selected_language %}
+
+                <span class="inline-flex items-center gap-2
+                             rounded-full bg-blue-50
+                             px-3 py-1.5 text-xs font-bold
+                             text-blue-700">
+
+                    <i data-lucide="filter"
+                       class="h-3.5 w-3.5"
+                       aria-hidden="true"></i>
+
+                    {{ "فیلتر فعال" if fa
+                       else "Filters active" }}
+
+                </span>
+
+            {% endif %}
+
+        </div>
+
+
+        <form
+            method="GET"
+            action="{{ url_for(
+                'admin.all_articles',
+                lang=lang
+            ) }}"
+            class="space-y-5 p-5 sm:p-6"
+        >
+
+            <!-- Preserve Selected Status -->
+            <input
+                type="hidden"
+                name="status"
+                value="{{ active_status }}"
+            >
+
+            <!-- Reset Pagination When Filtering -->
+            <input
+                type="hidden"
+                name="page"
+                value="1"
+            >
+
+
+            <!-- Search Field -->
+            <div>
+
+                <label
+                    for="articleSearch"
+                    class="mb-2 block text-xs
+                           font-bold text-slate-700"
+                >
+
+                    {{ "جستجوی مقالات" if fa
+                       else "Search Articles" }}
+
+                </label>
+
+                <div class="relative">
+
+                    <i data-lucide="search"
+                       class="pointer-events-none absolute
+                              start-4 top-1/2 h-5 w-5
+                              -translate-y-1/2
+                              text-slate-400"
+                       aria-hidden="true"></i>
+
+                    <input
+                        type="search"
+                        name="search"
+                        id="articleSearch"
+                        value="{{ search }}"
+                        maxlength="200"
+                        placeholder="{{ 'جستجو بر اساس عنوان، خلاصه یا نویسنده...'
+                                         if fa else
+                                         'Search by title, summary or author...' }}"
+                        class="w-full rounded-xl border
+                               border-slate-200 bg-slate-50
+                               py-3.5 ps-12 pe-4 text-sm
+                               text-slate-800 outline-none
+                               transition placeholder:text-slate-400
+                               focus:border-slate-400
+                               focus:bg-white
+                               focus:ring-4 focus:ring-slate-100"
+                    >
+
+                </div>
+
+            </div>
+
+
+            <!-- Filter Fields -->
+            <div class="grid grid-cols-1 gap-4
+                        sm:grid-cols-2 xl:grid-cols-4">
+
+
+                <!-- Literary Category -->
+                <div>
+
+                    <label
+                        for="categoryFilter"
+                        class="mb-2 block text-xs
+                               font-bold text-slate-700"
+                    >
+
+                        {{ "دسته‌بندی ادبی" if fa
+                           else "Literary Category" }}
+
+                    </label>
+
+                    <select
+                        name="category"
+                        id="categoryFilter"
+                        class="w-full rounded-xl border
+                               border-slate-200 bg-slate-50
+                               px-3 py-3 text-sm text-slate-700
+                               outline-none transition
+                               focus:border-slate-400
+                               focus:bg-white"
+                    >
+
+                        <option value="">
+
+                            {{ "همه دسته‌بندی‌ها" if fa
+                               else "All categories" }}
+
+                        </option>
+
+                        {% for category in categories %}
+
+                            <option
+                                value="{{ category.slug }}"
+                                {{ 'selected'
+                                   if selected_category
+                                      == category.slug
+                                   else '' }}
+                            >
+
+                                {{ category.name_fa if fa
+                                   else category.name_en }}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+
+                <!-- Article Language -->
+                <div>
+
+                    <label
+                        for="languageFilter"
+                        class="mb-2 block text-xs
+                               font-bold text-slate-700"
+                    >
+
+                        {{ "زبان مقاله" if fa
+                           else "Article Language" }}
+
+                    </label>
+
+                    <select
+                        name="language"
+                        id="languageFilter"
+                        class="w-full rounded-xl border
+                               border-slate-200 bg-slate-50
+                               px-3 py-3 text-sm text-slate-700
+                               outline-none transition
+                               focus:border-slate-400
+                               focus:bg-white"
+                    >
+
+                        <option value="">
+
+                            {{ "همه زبان‌ها" if fa
+                               else "All languages" }}
+
+                        </option>
+
+                        <option
+                            value="en"
+                            {{ 'selected'
+                               if selected_language == 'en'
+                               else '' }}
+                        >
+
+                            {{ "انگلیسی" if fa
+                               else "English" }}
+
+                        </option>
+
+                        <option
+                            value="fa"
+                            {{ 'selected'
+                               if selected_language == 'fa'
+                               else '' }}
+                        >
+
+                            {{ "فارسی" if fa
+                               else "Persian" }}
+
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- Sorting -->
+                <div>
+
+                    <label
+                        for="sortFilter"
+                        class="mb-2 block text-xs
+                               font-bold text-slate-700"
+                    >
+
+                        {{ "مرتب‌سازی" if fa
+                           else "Sort By" }}
+
+                    </label>
+
+                    <select
+                        name="sort"
+                        id="sortFilter"
+                        class="w-full rounded-xl border
+                               border-slate-200 bg-slate-50
+                               px-3 py-3 text-sm text-slate-700
+                               outline-none transition
+                               focus:border-slate-400
+                               focus:bg-white"
+                    >
+
+                        {% set sort_options = [
+                            (
+                                "recently_updated",
+                                "آخرین تغییرات" if fa
+                                    else "Recently updated"
+                            ),
+                            (
+                                "newest",
+                                "جدیدترین" if fa
+                                    else "Newest first"
+                            ),
+                            (
+                                "oldest",
+                                "قدیمی‌ترین" if fa
+                                    else "Oldest first"
+                            ),
+                            (
+                                "title_asc",
+                                "عنوان صعودی" if fa
+                                    else "Title ascending"
+                            ),
+                            (
+                                "title_desc",
+                                "عنوان نزولی" if fa
+                                    else "Title descending"
+                            )
+                        ] %}
+
+                        {% for value, label in sort_options %}
+
+                            <option
+                                value="{{ value }}"
+                                {{ 'selected'
+                                   if selected_sort == value
+                                   else '' }}
+                            >
+
+                                {{ label }}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+
+                <!-- Page Size -->
+                <div>
+
+                    <label
+                        for="pageSize"
+                        class="mb-2 block text-xs
+                               font-bold text-slate-700"
+                    >
+
+                        {{ "تعداد در هر صفحه" if fa
+                           else "Articles Per Page" }}
+
+                    </label>
+
+                    <select
+                        name="per_page"
+                        id="pageSize"
+                        class="w-full rounded-xl border
+                               border-slate-200 bg-slate-50
+                               px-3 py-3 text-sm text-slate-700
+                               outline-none transition
+                               focus:border-slate-400
+                               focus:bg-white"
+                    >
+
+                        {% for size in page_sizes %}
+
+                            <option
+                                value="{{ size }}"
+                                {{ 'selected'
+                                   if per_page == size
+                                   else '' }}
+                            >
+
+                                {{ size }}
+                                {{ "مقاله" if fa
+                                   else "articles" }}
+
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <!-- Filter Buttons -->
+            <div class="flex flex-wrap items-center
+                        justify-between gap-3 border-t
+                        border-slate-100 pt-5">
+
+                <p class="flex items-center gap-2
+                          text-xs text-slate-500">
+
+                    <i data-lucide="info"
+                       class="h-4 w-4 shrink-0"
+                       aria-hidden="true"></i>
+
+                    {{ "فیلترها بر تعداد مقالات هر وضعیت تأثیر می‌گذارند."
+                       if fa else
+                       "Filters apply to the article counts in every status." }}
+
+                </p>
+
+                <div class="flex flex-wrap items-center gap-3">
+
+                    <a
+                        href="{{ url_for(
+                            'admin.all_articles',
+                            lang=lang,
+                            status=active_status
+                        ) }}"
+                        class="inline-flex items-center gap-2
+                               rounded-xl border
+                               border-slate-200 bg-white
+                               px-4 py-2.5 text-xs
+                               font-bold text-slate-600
+                               transition hover:bg-slate-50"
+                    >
+
+                        <i data-lucide="rotate-ccw"
+                           class="h-4 w-4"
+                           aria-hidden="true"></i>
+
+                        {{ "پاک کردن فیلترها" if fa
+                           else "Reset Filters" }}
+
+                    </a>
+
+                    <button
+                        type="submit"
+                        class="inline-flex items-center gap-2
+                               rounded-xl bg-slate-900
+                               px-5 py-2.5 text-xs
+                               font-bold text-white
+                               shadow-sm transition
+                               hover:bg-slate-700
+                               focus-visible:outline-2
+                               focus-visible:outline-offset-2"
+                    >
+
+                        <i data-lucide="search"
+                           class="h-4 w-4"
+                           aria-hidden="true"></i>
+
+                        {{ "اعمال فیلترها" if fa
+                           else "Apply Filters" }}
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </section>
+
+
+    <!-- ====================================================
+         ARTICLE LIBRARY
+         ==================================================== -->
+
+    <section class="overflow-hidden rounded-3xl
+                    border border-slate-200 bg-white
+                    shadow-sm">
+
+
+        <!-- Selected Status Header -->
+        <div class="flex flex-wrap items-center
+                    justify-between gap-4 border-b
+                    border-slate-100 p-5 sm:p-6">
+
+            <div class="flex items-center gap-3">
+
+                <span class="flex h-12 w-12 items-center
+                             justify-center rounded-xl
+                             {{ current_group.icon_style }}">
+
+                    <i data-lucide="{{ current_group.icon }}"
+                       class="h-6 w-6"
+                       aria-hidden="true"></i>
+
+                </span>
+
+                <div>
+
+                    <h2 class="text-lg font-extrabold
+                               text-slate-900">
+
+                        {{ current_group.label }}
+
+                    </h2>
+
+                    <p class="mt-1 text-xs
+                              leading-5 text-slate-500">
+
+                        {{ current_group.description }}
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+
+                <span class="rounded-full bg-slate-100
+                             px-3 py-1.5 text-xs
+                             font-bold text-slate-700">
+
+                    {{ selected_total }}
+
+                    {{ "مقاله" if fa else "Articles" }}
+
+                </span>
+
+                <span class="inline-flex items-center gap-1.5
+                             rounded-full border
+                             border-slate-200 px-3 py-1.5
+                             text-xs font-semibold
+                             text-slate-500">
+
+                    <i data-lucide="eye"
+                       class="h-3.5 w-3.5"
+                       aria-hidden="true"></i>
+
+                    {{ "فقط نمایش" if fa
+                       else "Read-only" }}
+
+                </span>
+
+            </div>
+
+        </div>
+
+
+        {% if articles %}
+
+
+        <!-- ================================================
+             DESKTOP ARTICLE TABLE
+             ================================================ -->
+
+        <div class="hidden overflow-x-auto lg:block">
+
+            <table class="w-full min-w-250">
+
+                <thead class="border-b border-slate-200
+                              bg-slate-50">
+
+                    <tr class="text-xs font-bold
+                               text-slate-500">
+
+                        <th scope="col"
+                            class="w-[35%] px-6 py-4
+                                   text-start">
+
+                            {{ "مقاله" if fa
+                               else "Article" }}
+
+                        </th>
+
+                        <th scope="col"
+                            class="px-5 py-4 text-start">
+
+                            {{ "نویسنده" if fa
+                               else "Author" }}
+
+                        </th>
+
+                        <th scope="col"
+                            class="px-5 py-4 text-start">
+
+                            {{ "دسته‌بندی" if fa
+                               else "Category" }}
+
+                        </th>
+
+                        <th scope="col"
+                            class="px-5 py-4 text-start">
+
+                            {{ "زبان" if fa
+                               else "Language" }}
+
+                        </th>
+
+                        <th scope="col"
+                            class="px-5 py-4 text-start">
+
+                            {{ "وضعیت" if fa
+                               else "Status" }}
+
+                        </th>
+
+                        <th scope="col"
+                            class="px-5 py-4 text-start">
+
+                            {{ "آخرین تغییر" if fa
+                               else "Last Updated" }}
+
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody class="divide-y divide-slate-100">
+
+                    {% for translation in articles %}
+
+                    {% set article = translation.article %}
+                    {% set author = article.author %}
+                    {% set category = article.category %}
+
+                    <tr class="group transition-colors
+                               hover:bg-slate-50/80">
+
+
+                        <!-- Article Information -->
+                        <td class="px-6 py-5 align-top">
+
+                            <div class="flex items-start gap-3">
+
+                                <span class="flex h-11 w-11
+                                             shrink-0 items-center
+                                             justify-center
+                                             rounded-xl
+                                             bg-slate-100
+                                             text-slate-500
+                                             transition
+                                             group-hover:bg-slate-200">
+
+                                    <i data-lucide="file-text"
+                                       class="h-5 w-5"
+                                       aria-hidden="true"></i>
+
+                                </span>
+
+                                <div class="min-w-0">
+
+                                    <h3
+                                        dir="auto"
+                                        class="wrap-break-word
+                                              text-sm font-bold
+                                              leading-6"
+                                    >
+                                        <a
+                                            href="{{ url_for(
+                                                'admin.editorial_review_detail',
+                                                lang=lang,
+                                                translation_id=translation.id
+                                            ) }}"
+                                            class="text-slate-900
+                                                  transition-colors
+                                                  hover:text-teal-700
+                                                  hover:underline
+                                                  focus-visible:outline-2
+                                                  focus-visible:outline-offset-4"
+                                        >
+                                            {{ translation.title }}
+
+                                            <i
+                                                data-lucide="{{ 'arrow-up-left' if fa else 'arrow-up-right' }}"
+                                                class="inline-block h-3.5 w-3.5 text-teal-600"
+                                                aria-hidden="true"
+                                            ></i>
+                                        </a>
+                                    </h3>
+
+                                    {% if translation.summary %}
+
+                                        <p
+                                            dir="auto"
+                                            class="mt-1 line-clamp-2
+                                                   max-w-sm text-xs
+                                                   leading-5
+                                                   text-slate-500"
+                                        >
+
+                                            {{ translation.summary }}
+
+                                        </p>
+
+                                    {% endif %}
+
+                                    <p class="mt-2 text-[11px]
+                                              text-slate-400">
+
+                                        {{ "ایجاد شده:" if fa
+                                           else "Created:" }}
+
+                                        <span dir="ltr">
+
+                                            {{ translation.created_at.strftime("%Y-%m-%d")
+                                               if translation.created_at
+                                               else "—" }}
+
+                                        </span>
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+                        </td>
+
+
+                        <!-- Author -->
+                        <td class="px-5 py-5 align-top">
+
+                            <div class="flex items-center gap-2">
+
+                                <span class="flex h-8 w-8
+                                             shrink-0 items-center
+                                             justify-center
+                                             rounded-full
+                                             bg-slate-100
+                                             text-xs font-bold
+                                             text-slate-600">
+
+                                    {% if author and author.username %}
+
+                                        {{ author.username[:1] | upper }}
+
+                                    {% else %}
+
+                                        <i data-lucide="user"
+                                           class="h-4 w-4"
+                                           aria-hidden="true"></i>
+
+                                    {% endif %}
+
+                                </span>
+
+                                <span class="break-all text-xs
+                                             font-semibold
+                                             text-slate-700">
+
+                                    {{ author.username if author
+                                       else ("نامشخص" if fa
+                                             else "Unknown") }}
+
+                                </span>
+
+                            </div>
+
+                        </td>
+
+
+                        <!-- Literary Category -->
+                        <td class="px-5 py-5 align-top">
+
+                            <span class="inline-flex
+                                         items-center gap-1.5
+                                         rounded-lg
+                                         bg-slate-100
+                                         px-2.5 py-1.5
+                                         text-xs font-semibold
+                                         text-slate-600">
+
+                                <i data-lucide="tag"
+                                   class="h-3.5 w-3.5"
+                                   aria-hidden="true"></i>
+
+                                {% if category %}
+
+                                    {{ category.name_fa if fa
+                                       else category.name_en }}
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+
+                            </span>
+
+                        </td>
+
+
+                        <!-- Article Language -->
+                        <td class="px-5 py-5 align-top">
+
+                            <span class="inline-flex items-center
+                                         gap-1.5 rounded-lg
+                                         border border-slate-200
+                                         px-2.5 py-1.5
+                                         text-xs font-medium
+                                         text-slate-600">
+
+                                <i data-lucide="languages"
+                                   class="h-3.5 w-3.5"
+                                   aria-hidden="true"></i>
+
+                                {% if translation.language == "fa" %}
+
+                                    {{ "فارسی" if fa
+                                       else "Persian" }}
+
+                                {% else %}
+
+                                    {{ "انگلیسی" if fa
+                                       else "English" }}
+
+                                {% endif %}
+
+                            </span>
+
+                        </td>
+
+
+                        <!-- Actual Article Status -->
+                        <td class="px-5 py-5 align-top">
+
+                            <span class="inline-flex items-center
+                                         gap-1.5 whitespace-nowrap
+                                         rounded-full border
+                                         px-3 py-1.5 text-xs
+                                         font-bold
+                                         {{ status_styles.get(
+                                             translation.status,
+                                             'border-slate-200 bg-slate-50 text-slate-600'
+                                         ) }}">
+
+                                <i data-lucide="{{ status_icons.get(
+                                    translation.status,
+                                    'circle'
+                                ) }}"
+                                   class="h-3.5 w-3.5"
+                                   aria-hidden="true"></i>
+
+                                {{ status_labels.get(
+                                    translation.status,
+                                    translation.status
+                                ) }}
+
+                            </span>
+
+                        </td>
+
+
+                        <!-- Last Updated -->
+                        <td class="whitespace-nowrap
+                                   px-5 py-5 align-top">
+
+                            {% if translation.updated_at %}
+
+                                <p dir="ltr"
+                                   class="text-xs font-semibold
+                                          text-slate-700">
+
+                                    {{ translation.updated_at.strftime("%Y-%m-%d") }}
+
+                                </p>
+
+                                <p dir="ltr"
+                                   class="mt-1 text-[11px]
+                                          text-slate-400">
+
+                                    {{ translation.updated_at.strftime("%H:%M") }}
+
+                                </p>
+
+                            {% else %}
+
+                                <span class="text-slate-400">
+                                    —
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- ================================================
+             MOBILE AND TABLET ARTICLE CARDS
+             ================================================ -->
+
+        <div class="grid grid-cols-1 gap-4
+                    p-4 sm:grid-cols-2 sm:p-5 lg:hidden">
+
+            {% for translation in articles %}
+
+            {% set article = translation.article %}
+            {% set author = article.author %}
+            {% set category = article.category %}
+
+            <a href="{{ url_for(
+                  'admin.editorial_review_detail',
+                  lang=lang,
+                  translation_id=translation.id
+              ) }}"
+              class="group flex min-w-0 flex-col
+                    rounded-2xl border
+                    border-slate-200 bg-white
+                    p-4 shadow-sm cursor-pointer
+                    transition-all duration-200
+                    hover:-translate-y-1
+                    hover:border-teal-400
+                    hover:shadow-md">
+
+                <!-- Card Header -->
+                <div class="flex flex-wrap items-center
+                            justify-between gap-3">
+
+                    <span class="flex h-10 w-10
+                                 items-center justify-center
+                                 rounded-xl bg-slate-100
+                                 text-slate-500">
+
+                        <i data-lucide="file-text"
+                           class="h-5 w-5"
+                           aria-hidden="true"></i>
+
+                    </span>
+
+                    <span class="inline-flex items-center
+                                 gap-1.5 rounded-full border
+                                 px-2.5 py-1.5 text-[11px]
+                                 font-bold
+                                 {{ status_styles.get(
+                                     translation.status,
+                                     'border-slate-200 bg-slate-50 text-slate-600'
+                                 ) }}">
+
+                        <i data-lucide="{{ status_icons.get(
+                            translation.status,
+                            'circle'
+                        ) }}"
+                           class="h-3.5 w-3.5"
+                           aria-hidden="true"></i>
+
+                        {{ status_labels.get(
+                            translation.status,
+                            translation.status
+                        ) }}
+
+                    </span>
+
+                </div>
+
+
+                <!-- Article Title -->
+                <h3 dir="auto"
+                    class="mt-4 wrap-break-word text-base
+                          font-extrabold leading-7
+                          text-slate-900 transition-colors
+                          group-hover:text-teal-700">
+
+                    {{ translation.title }}
+
+                    <i
+                        data-lucide="{{ 'arrow-up-left' if fa else 'arrow-up-right' }}"
+                        class="inline-block h-4 w-4 text-teal-600"
+                        aria-hidden="true"
+                    ></i>
+
+                </h3>
+
+                {% if translation.summary %}
+
+                    <p dir="auto"
+                       class="mt-2 line-clamp-3
+                              text-xs leading-6
+                              text-slate-500">
+
+                        {{ translation.summary }}
+
+                    </p>
+
+                {% endif %}
+
+
+                <!-- Metadata -->
+                <dl class="mt-5 space-y-3 border-t
+                           border-slate-100 pt-4">
+
+                    <div class="flex items-center
+                                justify-between gap-3">
+
+                        <dt class="flex items-center gap-2
+                                   text-xs text-slate-500">
+
+                            <i data-lucide="user"
+                               class="h-4 w-4"
+                               aria-hidden="true"></i>
+
+                            {{ "نویسنده" if fa
+                               else "Author" }}
+
+                        </dt>
+
+                        <dd class="min-w-0 break-all
+                                   text-xs font-semibold
+                                   text-slate-700">
+
+                            {{ author.username if author
+                               else "—" }}
+
+                        </dd>
+
+                    </div>
+
+
+                    <div class="flex items-center
+                                justify-between gap-3">
+
+                        <dt class="flex items-center gap-2
+                                   text-xs text-slate-500">
+
+                            <i data-lucide="tag"
+                               class="h-4 w-4"
+                               aria-hidden="true"></i>
+
+                            {{ "دسته‌بندی" if fa
+                               else "Category" }}
+
+                        </dt>
+
+                        <dd class="text-xs font-semibold
+                                   text-slate-700">
+
+                            {% if category %}
+
+                                {{ category.name_fa if fa
+                                   else category.name_en }}
+
+                            {% else %}
+
+                                —
+
+                            {% endif %}
+
+                        </dd>
+
+                    </div>
+
+
+                    <div class="flex items-center
+                                justify-between gap-3">
+
+                        <dt class="flex items-center gap-2
+                                   text-xs text-slate-500">
+
+                            <i data-lucide="languages"
+                               class="h-4 w-4"
+                               aria-hidden="true"></i>
+
+                            {{ "زبان" if fa
+                               else "Language" }}
+
+                        </dt>
+
+                        <dd class="text-xs font-semibold
+                                   text-slate-700">
+
+                            {% if translation.language == "fa" %}
+
+                                {{ "فارسی" if fa
+                                   else "Persian" }}
+
+                            {% else %}
+
+                                {{ "انگلیسی" if fa
+                                   else "English" }}
+
+                            {% endif %}
+
+                        </dd>
+
+                    </div>
+
+
+                    <div class="flex items-center
+                                justify-between gap-3">
+
+                        <dt class="flex items-center gap-2
+                                   text-xs text-slate-500">
+
+                            <i data-lucide="clock"
+                               class="h-4 w-4"
+                               aria-hidden="true"></i>
+
+                            {{ "آخرین تغییر" if fa
+                               else "Last Updated" }}
+
+                        </dt>
+
+                        <dd dir="ltr"
+                            class="text-xs font-semibold
+                                   text-slate-700">
+
+                            {{ translation.updated_at.strftime("%Y-%m-%d")
+                               if translation.updated_at
+                               else "—" }}
+
+                        </dd>
+
+                    </div>
+
+                </dl>
+
+            </a>
+
+            {% endfor %}
+
+        </div>
+
+
+        {% else %}
+
+
+        <!-- ================================================
+             EMPTY STATE
+             ================================================ -->
+
+        <div class="flex flex-col items-center
+                    justify-center px-6 py-20
+                    text-center">
+
+            <div class="relative">
+
+                <span class="flex h-20 w-20 items-center
+                             justify-center rounded-3xl
+                             bg-slate-100 text-slate-400">
+
+                    <i data-lucide="file-search"
+                       class="h-10 w-10"
+                       aria-hidden="true"></i>
+
+                </span>
+
+                <span class="absolute -bottom-2 -end-2
+                             flex h-8 w-8 items-center
+                             justify-center rounded-full
+                             border-4 border-white
+                             bg-slate-200 text-slate-500">
+
+                    <i data-lucide="search"
+                       class="h-3.5 w-3.5"
+                       aria-hidden="true"></i>
+
+                </span>
+
+            </div>
+
+            <h3 class="mt-6 text-lg font-extrabold
+                       text-slate-800">
+
+                {{ "مقاله‌ای یافت نشد" if fa
+                   else "No articles found" }}
+
+            </h3>
+
+            {% if search or selected_category
+                  or selected_language %}
+
+                <p class="mt-2 max-w-sm text-sm
+                          leading-7 text-slate-500">
+
+                    {{ "هیچ مقاله‌ای با فیلترهای انتخاب‌شده مطابقت ندارد. فیلترها را تغییر دهید و دوباره تلاش کنید."
+                       if fa else
+                       "No articles match your current filters. Try changing your search or clearing the filters." }}
+
+                </p>
+
+                <a
+                    href="{{ url_for(
+                        'admin.all_articles',
+                        lang=lang,
+                        status=active_status
+                    ) }}"
+                    class="mt-6 inline-flex items-center
+                           gap-2 rounded-xl border
+                           border-slate-200 bg-white
+                           px-5 py-3 text-xs font-bold
+                           text-slate-700 transition
+                           hover:bg-slate-50"
+                >
+
+                    <i data-lucide="rotate-ccw"
+                       class="h-4 w-4"
+                       aria-hidden="true"></i>
+
+                    {{ "پاک کردن فیلترها" if fa
+                       else "Clear Filters" }}
+
+                </a>
+
+            {% else %}
+
+                <p class="mt-2 max-w-sm text-sm
+                          leading-7 text-slate-500">
+
+                    {{ "در حال حاضر مقاله‌ای با این وضعیت وجود ندارد. مقالات پس از ثبت تصمیم سردبیری در این بخش نمایش داده می‌شوند."
+                       if fa else
+                       "There are currently no articles in this status. Articles will appear here after the corresponding editorial decision is recorded." }}
+
+                </p>
+
+            {% endif %}
+
+        </div>
+
+        {% endif %}
+
+
+        <!-- ================================================
+             PAGINATION
+             ================================================ -->
+
+        <div class="flex flex-col gap-4 border-t
+                    border-slate-100 bg-slate-50/60
+                    px-5 py-5 sm:flex-row
+                    sm:items-center sm:justify-between
+                    sm:px-6">
+
+            <!-- Results Information -->
+            <div>
+
+                <p class="text-xs font-medium
+                          text-slate-600">
+
+                    {% if fa %}
+
+                        نمایش
+
+                        <strong class="text-slate-900">
+                            {{ first_item }}
+                        </strong>
+
+                        تا
+
+                        <strong class="text-slate-900">
+                            {{ last_item }}
+                        </strong>
+
+                        از
+
+                        <strong class="text-slate-900">
+                            {{ selected_total }}
+                        </strong>
+
+                        مقاله
+
+                    {% else %}
+
+                        Showing
+
+                        <strong class="text-slate-900">
+                            {{ first_item }}
+                        </strong>
+
+                        to
+
+                        <strong class="text-slate-900">
+                            {{ last_item }}
+                        </strong>
+
+                        of
+
+                        <strong class="text-slate-900">
+                            {{ selected_total }}
+                        </strong>
+
+                        articles
+
+                    {% endif %}
+
+                </p>
+
+                <p class="mt-1 text-[11px] text-slate-400">
+
+                    {{ "صفحه" if fa else "Page" }}
+
+                    {{ page }}
+
+                    {{ "از" if fa else "of" }}
+
+                    {{ total_pages }}
+
+                </p>
+
+            </div>
+
+
+            {% if total_pages > 1 %}
+
+            <nav
+                aria-label="{{ 'صفحه‌بندی' if fa
+                               else 'Article pagination' }}"
+                class="flex flex-wrap items-center gap-1.5"
+            >
+
+
+                <!-- Previous Page -->
+                {% if has_previous %}
+
+                    <a
+                        href="{{ page_url(previous_page) }}"
+                        class="flex h-9 w-9 items-center
+                               justify-center rounded-lg
+                               border border-slate-200
+                               bg-white text-slate-600
+                               transition hover:bg-slate-100"
+                        aria-label="{{ 'صفحه قبل' if fa
+                                       else 'Previous page' }}"
+                    >
+
+                        <i data-lucide="{{ 'chevron-right'
+                                           if fa else
+                                           'chevron-left' }}"
+                           class="h-4 w-4"
+                           aria-hidden="true"></i>
+
+                    </a>
+
+                {% else %}
+
+                    <span class="flex h-9 w-9 items-center
+                                 justify-center rounded-lg
+                                 border border-slate-200
+                                 bg-slate-100
+                                 text-slate-300"
+                          aria-disabled="true">
+
+                        <i data-lucide="{{ 'chevron-right'
+                                           if fa else
+                                           'chevron-left' }}"
+                           class="h-4 w-4"
+                           aria-hidden="true"></i>
+
+                    </span>
+
+                {% endif %}
+
+
+                <!-- Page Numbers -->
+                {% set start_page = [1, page - 2] | max %}
+                {% set end_page = [total_pages, page + 2] | min %}
+
+
+                {% if start_page > 1 %}
+
+                    <a
+                        href="{{ page_url(1) }}"
+                        class="flex h-9 min-w-9 items-center
+                               justify-center rounded-lg
+                               border border-slate-200
+                               bg-white px-2 text-xs
+                               font-bold text-slate-600
+                               transition hover:bg-slate-100"
+                    >
+                        1
+                    </a>
+
+                    {% if start_page > 2 %}
+
+                        <span class="px-1 text-xs
+                                     text-slate-400">
+                            …
+                        </span>
+
+                    {% endif %}
+
+                {% endif %}
+
+
+                {% for number in range(
+                    start_page,
+                    end_page + 1
+                ) %}
+
+                    {% if number == page %}
+
+                        <span
+                            aria-current="page"
+                            class="flex h-9 min-w-9
+                                   items-center justify-center
+                                   rounded-lg bg-slate-900
+                                   px-2 text-xs font-bold
+                                   text-white shadow-sm"
+                        >
+
+                            {{ number }}
+
+                        </span>
+
+                    {% else %}
+
+                        <a
+                            href="{{ page_url(number) }}"
+                            class="flex h-9 min-w-9
+                                   items-center justify-center
+                                   rounded-lg border
+                                   border-slate-200 bg-white
+                                   px-2 text-xs font-bold
+                                   text-slate-600 transition
+                                   hover:bg-slate-100"
+                        >
+
+                            {{ number }}
+
+                        </a>
+
+                    {% endif %}
+
+                {% endfor %}
+
+
+                {% if end_page < total_pages %}
+
+                    {% if end_page < total_pages - 1 %}
+
+                        <span class="px-1 text-xs
+                                     text-slate-400">
+                            …
+                        </span>
+
+                    {% endif %}
+
+                    <a
+                        href="{{ page_url(total_pages) }}"
+                        class="flex h-9 min-w-9 items-center
+                               justify-center rounded-lg
+                               border border-slate-200
+                               bg-white px-2 text-xs
+                               font-bold text-slate-600
+                               transition hover:bg-slate-100"
+                    >
+
+                        {{ total_pages }}
+
+                    </a>
+
+                {% endif %}
+
+
+                <!-- Next Page -->
+                {% if has_next %}
+
+                    <a
+                        href="{{ page_url(next_page) }}"
+                        class="flex h-9 w-9 items-center
+                               justify-center rounded-lg
+                               border border-slate-200
+                               bg-white text-slate-600
+                               transition hover:bg-slate-100"
+                        aria-label="{{ 'صفحه بعد' if fa
+                                       else 'Next page' }}"
+                    >
+
+                        <i data-lucide="{{ 'chevron-left'
+                                           if fa else
+                                           'chevron-right' }}"
+                           class="h-4 w-4"
+                           aria-hidden="true"></i>
+
+                    </a>
+
+                {% else %}
+
+                    <span class="flex h-9 w-9 items-center
+                                 justify-center rounded-lg
+                                 border border-slate-200
+                                 bg-slate-100
+                                 text-slate-300"
+                          aria-disabled="true">
+
+                        <i data-lucide="{{ 'chevron-left'
+                                           if fa else
+                                           'chevron-right' }}"
+                           class="h-4 w-4"
+                           aria-hidden="true"></i>
+
+                    </span>
+
+                {% endif %}
+
+            </nav>
+
+            {% endif %}
+
+        </div>
+
+    </section>
+
+
+    <!-- ====================================================
+         EDITORIAL WORKFLOW INFORMATION
+         ==================================================== -->
+
+    <section class="rounded-2xl border border-slate-200
+                    bg-white p-5 shadow-sm sm:p-6">
+
+        <div class="flex items-start gap-4">
+
+            <span class="flex h-11 w-11 shrink-0
+                         items-center justify-center
+                         rounded-xl bg-slate-100
+                         text-slate-600">
+
+                <i data-lucide="workflow"
+                   class="h-5 w-5"
+                   aria-hidden="true"></i>
+
+            </span>
+
+            <div class="min-w-0 flex-1">
+
+                <h2 class="text-sm font-extrabold
+                           text-slate-800">
+
+                    {{ "درباره گردش کار سردبیری" if fa
+                       else "About the Editorial Workflow" }}
+
+                </h2>
+
+                <p class="mt-2 text-xs leading-7
+                          text-slate-500">
+
+                    {{ "این صفحه مقالاتی را نمایش می‌دهد که تصمیم سردبیری درباره آن‌ها ثبت شده است. مقالات پس از تغییر وضعیت، به‌صورت خودکار در دسته‌بندی مربوط به وضعیت جدید نمایش داده می‌شوند."
+                       if fa else
+                       "This page displays articles that have received an editorial decision. Whenever an article's status changes, it appears in the corresponding category when the page is refreshed." }}
+
+                </p>
+
+                <p class="mt-2 text-xs leading-7
+                          text-slate-500">
+
+                    {{ "پیش‌نویس‌ها در پنل نویسنده و مقالات در انتظار بررسی در بخش بررسی سردبیری قرار دارند. مقالات تأییدشده و منتشرشده در یک گروه نمایش داده می‌شوند."
+                       if fa else
+                       "Drafts remain in the writer dashboard, while pending submissions remain in Editorial Reviews. Approved and published articles are displayed together in the Published category." }}
+
+                </p>
+
+                <a
+                    href="{{ url_for(
+                        'admin.editorial_reviews',
+                        lang=lang
+                    ) }}"
+                    class="mt-4 inline-flex items-center
+                           gap-2 text-xs font-bold
+                           text-slate-700 transition
+                           hover:text-slate-950"
+                >
+
+                    <i data-lucide="clipboard-check"
+                       class="h-4 w-4"
+                       aria-hidden="true"></i>
+
+                    {{ "مشاهده بررسی‌های سردبیری" if fa
+                       else "Go to Editorial Reviews" }}
+
+                    <i data-lucide="{{ 'arrow-left'
+                                       if fa else
+                                       'arrow-right' }}"
+                       class="h-4 w-4"
+                       aria-hidden="true"></i>
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ====================================================
+         PAGE FOOTER
+         ==================================================== -->
+
+    <div class="flex flex-wrap items-center
+                justify-between gap-3 px-1">
+
+        <p class="flex items-center gap-2
+                  text-xs text-slate-400">
+
+            <i data-lucide="database"
+               class="h-3.5 w-3.5"
+               aria-hidden="true"></i>
+
+            {{ "اطلاعات مستقیماً از پایگاه داده دریافت می‌شود."
+               if fa else
+               "Article information is retrieved directly from the database." }}
+
+        </p>
+
+        <span class="text-xs font-medium text-slate-400">
+
+            Qalam Nevis ·
+
+            {{ "کتابخانه مقالات" if fa
+               else "Article Library" }}
+
+        </span>
+
+    </div>
+
+</div>
+
+{% endblock %}

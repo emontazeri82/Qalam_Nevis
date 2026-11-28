@@ -4,6 +4,10 @@
 
 {% set interface_is_fa = lang == 'fa' %}
 {% set article_is_fa = article.language == 'fa' %}
+{% set parent_article = article.article %}
+{% set author = parent_article.author %}
+{% set featured_image = parent_article.featured_image %}
+{% set image_url = media_url(featured_image) %}
 
 <article
   data-reveal
@@ -23,7 +27,7 @@
     class="flow-root"
   >
 
-    {% if article.image %}
+    {% if image_url %}
       <a
         href="{{ article_url }}"
         aria-label="{{ article.title }}"
@@ -36,7 +40,7 @@
                   else 'float-left mr-4' }}"
       >
         <img
-          src="{{ url_for('static', filename=article.image) }}"
+          src="{{ image_url }}"
           alt=""
           width="192"
           height="224"
@@ -75,15 +79,16 @@
 
     <!-- Author -->
     <p class="mt-2 text-sm font-medium leading-relaxed text-teal-800">
-      <bdi>{{ article.author }}</bdi>
+      <bdi>{{ author.public_name }}</bdi>
     </p>
 
 
     <!-- Excerpt -->
-    <p class="mt-3 text-base leading-8 text-slate-700">
-      {{ article.excerpt }}
-    </p>
-
+     {% if article.summary %}
+        <p class="mt-3 text-base leading-8 text-slate-700">
+          {{ article.summary }}
+        </p>
+      {% endif %}
   </div>
 
   <div class="mt-auto pt-5">
@@ -94,26 +99,27 @@
       class="flex flex-wrap items-center
             gap-x-2 gap-y-1 text-xs text-slate-500"
     >
-
-      <span>
-        {{ 'انتشار:' if interface_is_fa else 'Published:' }}
-      </span>
-
-      <time datetime="{{ article.date }}" dir="ltr">
-        {{ article.date }}
-      </time>
+      {% if article.published_at %}
+        <span>
+          {{ 'انتشار:' if interface_is_fa else 'Published:' }}
+        </span>
+      
+        <time datetime="{{ article.published_at.isoformat() }}" dir="ltr">
+          {{ article.published_at.strftime('%Y-%m-%d') }}
+        </time>
+      {% endif %}
 
 
       {% if article.reading_minutes %}
 
-        <span aria-hidden="true">·</span>
+          {% if article.published_at %}
+              <span aria-hidden="true">·</span>
+          {% endif %}
 
-        <span>
-          {{ article.reading_minutes }}
-          {{ 'دقیقه مطالعه'
-            if interface_is_fa
-            else 'min read' }}
-        </span>
+          <span>
+              {{ article.reading_minutes }}
+              {{ 'دقیقه مطالعه' if interface_is_fa else 'min read' }}
+          </span>
 
       {% endif %}
 

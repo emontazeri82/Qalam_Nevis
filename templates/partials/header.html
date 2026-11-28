@@ -55,9 +55,16 @@
           >
 
             {% for code, label in [('en', 'English'), ('fa', 'فارسی')] %}
+            {% set language_url = url_for(
+                request.endpoint,
+                **dict(request.view_args, lang=code)
+            ) %}
 
+            {% if request.query_string %}
+                {% set language_url = language_url ~ '?' ~ request.query_string.decode('utf-8') %}
+            {% endif %}
               <a
-                href="{{ url_for(request.endpoint, **dict(request.view_args, lang=code)) }}"
+                href="{{ language_url }}"
                 lang="{{ code }}"
                 hreflang="{{ code }}"
                 aria-current="{{ 'page' if lang == code else 'false' }}"

@@ -104,10 +104,13 @@ class LoginForm(BilingualForm):
 
 class RegisterForm(BilingualForm):
     name = StringField(
-        "Full name",
+        "Display name or pen name",
+        filters=[
+            lambda value: value.strip() if value is not None else ""
+        ],
         validators=[
             DataRequired(),
-            Length(min=2, max=100),
+            Length(min=2, max=160),
         ],
     )
 
@@ -148,17 +151,17 @@ class RegisterForm(BilingualForm):
     translations = {
         "name": {
             "en": {
-                "label": "Full name",
+                "label": "Display name or pen name",
                 "messages": [
-                    "Full name is required.",
-                    "Full name must be between 2 and 100 characters.",
+                    "Display name is required.",
+                    "Display name must be between 2 and 160 characters.",
                 ],
             },
             "fa": {
-                "label": "نام و نام خانوادگی",
+                "label": "نام نمایشی یا نام مستعار",
                 "messages": [
-                    "وارد کردن نام الزامی است.",
-                    "نام باید بین ۲ تا ۱۰۰ کاراکتر باشد.",
+                    "وارد کردن نام نمایشی الزامی است.",
+                    "نام نمایشی باید بین ۲ تا ۱۶۰ کاراکتر باشد.",
                 ],
             },
         },

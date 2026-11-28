@@ -298,26 +298,23 @@
             class="mt-6 space-y-4"
           >
             {{ form.hidden_tag() }}
-            {% if form.form_errors %}
+            {% if form.auth_errors %}
                 <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3">
-                    {% for error in form.form_errors %}
+                    {% for error in form.auth_errors %}
                         <p class="text-sm text-red-600">
                             {{ error }}
                         </p>
                     {% endfor %}
                 </div>
             {% endif %}
-            <!-- Full name -->
-            <div>
 
+            <!-- Display name -->
+            <div>
               <label
                 for="name"
-                class="block text-sm font-semibold
-                       text-slate-700"
+                class="block text-sm font-semibold text-slate-700"
               >
-                {{ 'نام و نام خانوادگی'
-                   if lang == 'fa'
-                   else 'Full name' }}
+                {{ form.name.label.text }}
               </label>
 
 
@@ -362,10 +359,13 @@
                   name="name"
                   type="text"
                   lang="{{ lang }}"
-                  autocomplete="name"
-                  placeholder="{{ 'نام کامل خود را وارد کنید'
+                  autocomplete="nickname"
+                  placeholder="{{ 'نام نمایشی خود را وارد کنید'
                                   if lang == 'fa'
-                                  else 'Your full name' }}"
+                                  else 'Choose your display name' }}"
+                  minlength="2"
+                  maxlength="160"
+                  aria-describedby="display-name-help"
                   required
                   value="{{ form.name.data or '' }}"
                   class="block w-full rounded-xl
@@ -389,10 +389,19 @@
                   <p class="mt-1 text-sm text-red-600">
                       {{ error }}
                   </p>
-                {% endfor %}
-              </div>
+                    {% endfor %}
+                  </div>
 
-            </div>
+                  <p
+                    id="display-name-help"
+                    class="mt-2 text-xs leading-5 text-slate-500"
+                  >
+                    {{ 'این نام در کنار مطالب منتشرشده شما نمایش داده می‌شود.'
+                      if lang == 'fa'
+                      else 'This name will appear publicly alongside your published articles.' }}
+                  </p>
+
+                </div>
 
 
             <!-- Username -->

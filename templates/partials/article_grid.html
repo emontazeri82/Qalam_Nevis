@@ -5,7 +5,7 @@
 #}
 
 {% set interface_is_fa = lang == 'fa' %}
-{% set reader_endpoint = detail_endpoint | default('article_detail') %}
+{% set reader_endpoint = detail_endpoint | default('public.article_detail') %}
 
 <div class="grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
 
@@ -16,7 +16,8 @@
       reader_endpoint,
       lang=lang,
       slug=article.slug,
-      section=source_section | default('stories')
+      section=source_section | default('stories'),
+      language=article.language,
     ) %}
 
     {# Render the reusable article card #}

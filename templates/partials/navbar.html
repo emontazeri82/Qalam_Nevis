@@ -1,6 +1,11 @@
 
 
-  
+{% set public_sections = (
+    'stories',
+    'poetry',
+    'reports',
+    'criticism'
+) %}
 <!-- Main navigation -->
 <nav
   aria-label="{{ 'منوی اصلی' if lang == 'fa' else 'Main navigation' }}"
@@ -10,7 +15,7 @@
 
     
 <!-- Mobile hamburger menu -->
-<details id="mobile-navigation" class="group md:hidden">
+<details id="mobile-navigation" class="group relative md:hidden">
 
   <summary
     class="flex cursor-pointer list-none items-center
@@ -49,7 +54,11 @@
   </summary>
 
   <!-- Mobile navigation links -->
-  <div class="grid grid-cols-1 gap-2 pt-3 sm:grid-cols-2">
+  <div class="absolute inset-x-0 top-full z-50 mt-3
+            grid grid-cols-2 gap-2 rounded-2xl
+            border border-white/10
+            bg-linear-to-r from-slate-950 via-teal-950 to-slate-900
+            p-3 shadow-xl">
 
     {% set mobile_navigation = [
       ('home', 'Home', 'خانه'),
@@ -62,17 +71,39 @@
     ] %}
 
     {% for endpoint, en, fa in mobile_navigation %}
+
+    {% if endpoint in public_sections %}
+        {% set navigation_url = url_for(
+            'public.article_section',
+            lang=lang,
+            section=endpoint
+        ) %}
+
+        {% set is_active = (
+            request.endpoint == 'public.article_section'
+            and (request.view_args or {}).get('section') == endpoint
+        ) or request.endpoint == endpoint %}
+    {% else %}
+        {% set navigation_url = url_for(endpoint, lang=lang) %}
+        {% set is_active = request.endpoint == endpoint %}
+    {% endif %}
       <a
-        href="{{ url_for(endpoint, lang=lang) }}"
-        class="rounded-xl px-4 py-3 text-center text-sm font-semibold
-              transition-colors
-              {{ 'bg-amber-300 text-slate-950'
-                  if request.endpoint == endpoint
-                  else 'text-white hover:bg-white/10' }}"
+          href="{{ navigation_url }}"
+          {% if is_active %}
+              aria-current="page"
+          {% endif %}
+          class="flex items-center justify-center
+                rounded-xl px-3 py-3 text-center
+                text-sm font-semibold transition-colors
+                {{ 'col-span-2 border border-white/20'
+                    if endpoint == 'auth.login' else '' }}
+                {{ 'bg-amber-300 text-slate-950'
+                    if is_active
+                    else 'bg-white/5 text-white hover:bg-white/10' }}"
       >
-        {{ fa if lang == 'fa' else en }}
+          {{ fa if lang == 'fa' else en }}
       </a>
-    {% endfor %}
+          {% endfor %}
 
   </div>
 </details>
@@ -93,10 +124,25 @@
       ] %}
 
       {% for endpoint, en, fa in navigation %}
+      {% if endpoint in public_sections %}
+          {% set navigation_url = url_for(
+              'public.article_section',
+              lang=lang,
+              section=endpoint
+          ) %}
+
+          {% set is_active = (
+              request.endpoint == 'public.article_section'
+              and (request.view_args or {}).get('section') == endpoint
+          ) or request.endpoint == endpoint %}
+      {% else %}
+          {% set navigation_url = url_for(endpoint, lang=lang) %}
+          {% set is_active = request.endpoint == endpoint %}
+      {% endif %}
         <a
-          href="{{ url_for(endpoint, lang=lang) }}"
-          {% if request.endpoint == endpoint %}
-            aria-current="page"
+          href="{{ navigation_url }}"
+          {% if is_active %}
+              aria-current="page"
           {% endif %}
           class="flex min-w-0 items-center justify-center gap-2
                 rounded-xl px-3 py-3 text-sm font-semibold
@@ -105,7 +151,7 @@
                 focus-visible:outline-offset-2
                 focus-visible:outline-amber-300
                 {{ 'bg-amber-300 text-slate-950 shadow-sm hover:bg-amber-200'
-                    if request.endpoint == endpoint
+                    if is_active
                     else 'text-white hover:bg-white/10' }}"
         >
 

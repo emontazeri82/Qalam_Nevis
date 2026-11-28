@@ -1,110 +1,1079 @@
+
 {% extends "base.html" %}
 
 {% block content %}
+
 {% set fa = lang == 'fa' %}
 {% set article_is_fa = article.language == 'fa' %}
+
+{% set parent_article = article.article %}
+{% set author = parent_article.author %}
+{% set featured_image = parent_article.featured_image %}
+{% set image_url = media_url(featured_image) %}
+{% set section = parent_article.category.slug %}
+
+{% set category_labels = {
+  'stories': ('داستان‌ها', 'Stories'),
+  'reports': ('گزارش‌ها', 'Reports'),
+  'criticism': ('نقد', 'Criticism'),
+  'poetry': ('شعر', 'Poetry'),
+  'archive': ('آرشیو', 'Archive')
+} %}
 
 {% set back_labels = {
   'stories': ('بازگشت به داستان‌ها', 'Back to Stories'),
   'reports': ('بازگشت به گزارش‌ها', 'Back to Reports'),
   'criticism': ('بازگشت به نقدها', 'Back to Criticism'),
+  'poetry': ('بازگشت به شعرها', 'Back to Poetry'),
   'archive': ('بازگشت به آرشیو', 'Back to Archive')
 } %}
 
-{% set back_label = back_labels[section][0 if fa else 1] %}
-{% set back_url = url_for(section, lang=lang) %}
+{% set category_label =
+  category_labels.get(section, ('مطلب', 'Article'))[0 if fa else 1]
+%}
 
-<article class="mx-auto max-w-2xl">
+{% set back_label =
+  back_labels.get(section, ('بازگشت به خانه', 'Back to Home'))[0 if fa else 1]
+%}
 
-  <!-- Navigation follows the interface language -->
-  <a
-    href="{{ back_url }}"
-    class="rounded text-sm text-teal-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700"
-  >
-    {{ back_label }}
-  </a>
+{% if section == 'archive' %}
+  {% set back_url = url_for('archive', lang=lang) %}
+{% elif section in ('stories', 'reports', 'criticism', 'poetry') %}
+  {% set back_url = url_for(
+    'public.article_section',
+    lang=lang,
+    section=section,
+    language=article.language
+  ) %}
+{% else %}
+  {% set back_url = url_for('home', lang=lang) %}
+{% endif %}
 
-  {% if demo %}
-    <p class="mt-6 text-xs text-amber-800">
-      {{ 'مطلب نمونه برای آزمایش طراحی' if fa
-         else 'Demo article for testing the design' }}
-    </p>
-  {% endif %}
 
-  <header
-    data-reveal
-    class="mt-5 border-b border-stone-300 pb-7"
-  >
-    <!-- Title preserves the original article language -->
-    <h1
-      lang="{{ article.language }}"
-      dir="{{ 'rtl' if article_is_fa else 'ltr' }}"
-      class="text-3xl leading-relaxed text-slate-900 sm:text-5xl
-        {{ 'font-medium' if article_is_fa else 'font-serif' }}"
-    >
-      {{ article.title }}
-    </h1>
+<style>
 
-    <div class="mt-5 flex flex-wrap items-center gap-3 text-sm text-slate-600">
-      <span>
-        {{ 'نوشتهٔ' if fa else 'By' }}
-        <bdi lang="{{ article.language }}">
-          {{ article.author }}
-        </bdi>
-      </span>
+/* ==========================================
+   QALAM NEVIS
+   Editorial reading experience
+   ========================================== */
 
-      <span aria-hidden="true">·</span>
+.qn-reader {
+    --qn-ink: #293533;
+    --qn-muted: #64748b;
+    --qn-accent: #115e59;
+    --qn-border: #d6d3d1;
+    --qn-paper: #faf9f6;
+    --qn-font-size: 17px;
 
-      <time datetime="{{ article.date }}" dir="ltr">
-        {{ article.date }}
-      </time>
+    width: 100%;
+    max-width: 1100px;
+    margin-inline: auto;
+    padding-bottom: 48px;
+    color: var(--qn-ink);
+}
 
-      {% if article.reading_minutes %}
-        <span aria-hidden="true">·</span>
+.qn-reader *,
+.qn-reader *::before,
+.qn-reader *::after {
+    box-sizing: border-box;
+}
 
-        <span>
-          {{ article.reading_minutes }}
-          {{ 'دقیقه مطالعه' if fa else 'min read' }}
-        </span>
-      {% endif %}
+.qn-reader [hidden] {
+    display: none !important;
+}
 
-      <span class="rounded-full border border-stone-300 px-3 py-1 text-xs">
-        {{ ('فارسی' if article_is_fa else 'انگلیسی') if fa
-           else ('Farsi' if article_is_fa else 'English') }}
-      </span>
+/* Back navigation */
+
+.qn-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--qn-accent);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.qn-back:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/* Article header */
+
+.qn-header {
+    max-width: 780px;
+    margin: 42px auto 32px;
+    text-align: center;
+}
+
+.qn-category {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--qn-accent);
+}
+
+.qn-category::before,
+.qn-category::after {
+    content: "";
+    width: 28px;
+    height: 1px;
+    background: currentColor;
+    opacity: .4;
+}
+
+/* Article headline */
+
+.qn-title {
+    margin-top: 22px;
+    font-family: "Source Serif 4", Georgia, serif;
+    font-size: clamp(30px, 4vw, 52px);
+    font-weight: 500;
+    line-height: 1.25;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+.qn-title:lang(fa) {
+    font-family: "Vazirmatn", sans-serif;
+    font-weight: 600;
+    line-height: 1.65;
+}
+
+/* Summary */
+
+.qn-summary {
+    max-width: 680px;
+    margin: 20px auto 0;
+    color: var(--qn-muted);
+    font-size: 17px;
+    line-height: 1.85;
+    text-wrap: pretty;
+}
+
+.qn-summary:lang(fa) {
+    font-family: "Vazirmatn", sans-serif;
+    line-height: 2;
+}
+
+/* Author and publication metadata */
+
+.qn-byline {
+    margin-top: 26px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.qn-metadata {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--qn-muted);
+}
+
+/* Featured image */
+
+.qn-featured {
+    margin: 0 auto 30px;
+}
+
+.qn-image-button {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    border: 0;
+    border-radius: 5px;
+    background: #f0eeea;
+    cursor: zoom-in;
+}
+
+.qn-image-button img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 650px;
+    object-fit: contain;
+}
+
+.qn-image-caption {
+    margin-top: 10px;
+    text-align: center;
+    color: var(--qn-muted);
+    font-size: 11px;
+}
+
+/* Reading column */
+
+.qn-reading-area {
+    width: 100%;
+    max-width: 740px;
+    margin-inline: auto;
+}
+
+/* Reading controls */
+
+.qn-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 12px;
+    border-block: 1px solid var(--qn-border);
+    margin-bottom: 28px;
+}
+
+.qn-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.qn-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 7px 13px;
+    border: 1px solid var(--qn-border);
+    border-radius: 5px;
+    background: transparent;
+    color: var(--qn-accent);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color .2s;
+}
+
+.qn-button:hover:not(:disabled) {
+    background: #eaf2ef;
+}
+
+.qn-button:disabled {
+    opacity: .35;
+    cursor: default;
+}
+
+.qn-button[aria-pressed="true"] {
+    background: var(--qn-accent);
+    color: white;
+    border-color: var(--qn-accent);
+}
+
+/* Reading progress */
+
+.qn-progress {
+    width: 100%;
+    height: 3px;
+    margin-bottom: 28px;
+    background: #e7e5e4;
+    overflow: hidden;
+    border-radius: 2px;
+}
+
+.qn-progress-fill {
+    width: 0;
+    height: 100%;
+    background: var(--qn-accent);
+    transition: width .3s ease;
+}
+
+/* Article body */
+
+.qn-content {
+    font-family: "Source Serif 4", Georgia, serif;
+    font-size: var(--qn-font-size);
+    line-height: 1.8;
+    color: var(--qn-ink);
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+.qn-content:lang(fa) {
+    font-family: "Vazirmatn", sans-serif;
+    line-height: 2;
+}
+
+/* Paragraphs */
+
+.qn-content p {
+    margin-block: 0 1.15em;
+}
+
+.qn-content > :last-child {
+    margin-block-end: 0;
+}
+
+/* Headings */
+
+.qn-content :is(h1, h2, h3, h4, h5, h6) {
+    margin-block: 1.6em .65em;
+    font-weight: 600;
+    line-height: 1.45;
+    color: #172b27;
+    text-wrap: balance;
+}
+
+.qn-content h1 {
+    font-size: 1.65em;
+}
+
+.qn-content h2 {
+    font-size: 1.4em;
+}
+
+.qn-content h3 {
+    font-size: 1.2em;
+}
+
+.qn-content :is(h4, h5, h6) {
+    font-size: 1.05em;
+}
+
+.qn-content:lang(fa) :is(h1, h2, h3, h4, h5, h6) {
+    line-height: 1.75;
+}
+
+/* Text formatting */
+
+.qn-content strong,
+.qn-content b {
+    font-weight: 700;
+}
+
+.qn-content em,
+.qn-content i {
+    font-style: italic;
+}
+
+.qn-content a {
+    color: var(--qn-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+/* Lists */
+
+.qn-content ul,
+.qn-content ol {
+    padding-inline-start: 1.7em;
+    margin-block: 1em;
+}
+
+.qn-content ul {
+    list-style: disc;
+}
+
+.qn-content ol {
+    list-style: decimal;
+}
+
+.qn-content li {
+    margin-block: .4em;
+}
+
+/* Quotations */
+
+.qn-content blockquote {
+    margin-block: 1.6em;
+    padding-block: .4em;
+    padding-inline-start: 1.2em;
+    border-inline-start: 3px solid var(--qn-accent);
+    color: #52635f;
+}
+
+.qn-content blockquote:lang(en) {
+    font-style: italic;
+}
+
+/* Separators */
+
+.qn-content hr {
+    width: 25%;
+    margin: 2em auto;
+    border: 0;
+    border-top: 1px solid var(--qn-border);
+}
+
+/* Support future embedded media */
+
+.qn-content img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 1.5em auto;
+}
+
+.qn-content pre {
+    max-width: 100%;
+    overflow-x: auto;
+    padding: 16px;
+    background: #f1f5f9;
+    border-radius: 5px;
+    font-family: monospace;
+    font-size: .85em;
+    direction: ltr;
+    text-align: left;
+}
+
+.qn-content code {
+    font-family: monospace;
+    font-size: .85em;
+}
+
+.qn-content table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+.qn-content th,
+.qn-content td {
+    border: 1px solid var(--qn-border);
+    padding: 8px;
+}
+
+/* Plain text fallback */
+
+.qn-plain-text {
+    white-space: pre-wrap;
+}
+
+/* Poetry */
+
+.qn-poetry {
+    line-height: 2.1;
+}
+
+.qn-poetry:lang(fa) {
+    line-height: 2.3;
+}
+
+.qn-poetry p {
+    white-space: pre-wrap;
+    margin-block-end: 1.4em;
+}
+
+/* Paginated reading */
+
+.qn-page {
+    min-width: 0;
+    transform-origin: left center;
+}
+
+.qn-page[dir="rtl"] {
+    transform-origin: right center;
+}
+
+.qn-page-enter {
+    animation: qn-page-enter .3s ease-out both;
+}
+
+.qn-page-back {
+    animation: qn-page-back .3s ease-out both;
+}
+
+@keyframes qn-page-enter {
+    from {
+        opacity: .25;
+        transform: perspective(1200px) rotateY(-5deg);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes qn-page-back {
+    from {
+        opacity: .25;
+        transform: perspective(1200px) rotateY(5deg);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Pagination measurement container */
+
+.qn-measure {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    visibility: hidden;
+    pointer-events: none;
+    height: auto;
+    z-index: -1;
+}
+
+/* Page navigation */
+
+.qn-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 32px;
+    padding-block: 18px;
+    border-top: 1px solid var(--qn-border);
+}
+
+.qn-page-number {
+    font-size: 12px;
+    color: var(--qn-muted);
+    text-align: center;
+}
+
+/* End ornament */
+
+.qn-ornament {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 36px auto;
+    color: var(--qn-accent);
+}
+
+.qn-ornament::before,
+.qn-ornament::after {
+    content: "";
+    width: 36px;
+    height: 1px;
+    background: var(--qn-border);
+}
+
+/* Article footer */
+
+.qn-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 18px;
+    padding-top: 24px;
+    border-top: 1px solid var(--qn-border);
+}
+
+.qn-footer-label {
+    font-size: 11px;
+    color: var(--qn-muted);
+}
+
+.qn-footer-author {
+    margin-top: 5px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Full-screen featured image viewer */
+
+.qn-image-dialog {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 48px 20px 20px;
+    border: 0;
+    background: #111615;
+    color: white;
+}
+
+.qn-image-dialog[open] {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.qn-image-dialog::backdrop {
+    background: rgba(0, 0, 0, .92);
+}
+
+.qn-image-dialog img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}
+
+.qn-image-close {
+    position: absolute;
+    top: 12px;
+    inset-inline-end: 16px;
+    padding: 8px 16px;
+    border: 1px solid #68716e;
+    border-radius: 5px;
+    color: white;
+    background: transparent;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* Keyboard accessibility */
+
+.qn-reader :is(a, button):focus-visible {
+    outline: 2px solid #0d9488;
+    outline-offset: 4px;
+}
+
+/* Mobile layout */
+
+@media (max-width: 640px) {
+
+    .qn-reader {
+        --qn-font-size: 16px;
+    }
+
+    .qn-header {
+        margin-top: 28px;
+        margin-bottom: 24px;
+    }
+
+    .qn-title {
+        font-size: 30px;
+    }
+
+    .qn-summary {
+        font-size: 15px;
+    }
+
+    .qn-image-button img {
+        max-height: 70vh;
+    }
+
+    .qn-featured {
+        margin-bottom: 24px;
+    }
+
+    .qn-toolbar {
+        gap: 10px;
+    }
+
+    .qn-content {
+        line-height: 1.8;
+    }
+
+    .qn-content:lang(fa) {
+        line-height: 2;
+    }
+
+    .qn-button {
+        min-height: 40px;
+        padding-inline: 10px;
+    }
+}
+
+/* Respect reduced-motion preferences */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .qn-page-enter,
+    .qn-page-back {
+        animation: none;
+    }
+
+    .qn-progress-fill,
+    .qn-button {
+        transition: none;
+    }
+}
+
+</style>
+
+
+<article
+    id="qn-reader"
+    class="qn-reader"
+    data-interface-language="{{ lang }}"
+    data-article-language="{{ article.language }}"
+>
+
+    <!-- Back navigation -->
+
+    <nav aria-label="{{ 'مسیر بازگشت' if fa else 'Article navigation' }}">
+
+        <a href="{{ back_url }}" class="qn-back">
+
+            <span aria-hidden="true">
+                {{ '→' if fa else '←' }}
+            </span>
+
+            {{ back_label }}
+
+        </a>
+
+    </nav>
+
+
+    <!-- Article header -->
+
+    <header class="qn-header">
+
+        <div class="qn-category">
+            {{ category_label }}
+        </div>
+
+        <h1
+            class="qn-title"
+            lang="{{ article.language }}"
+            dir="{{ 'rtl' if article_is_fa else 'ltr' }}"
+        >
+            {{ article.title }}
+        </h1>
+
+        {% if article.summary %}
+
+            <p
+                class="qn-summary"
+                lang="{{ article.language }}"
+                dir="{{ 'rtl' if article_is_fa else 'ltr' }}"
+            >
+                {{ article.summary }}
+            </p>
+
+        {% endif %}
+
+        <p class="qn-byline">
+
+            {{ 'نوشتهٔ' if fa else 'By' }}
+
+            <bdi>{{ author.public_name }}</bdi>
+
+        </p>
+
+        <div class="qn-metadata">
+
+            {% if article.published_at %}
+
+                <time
+                    datetime="{{ article.published_at.isoformat() }}"
+                    dir="ltr"
+                >
+                    {{ article.published_at.strftime('%Y-%m-%d') }}
+                </time>
+
+                <span aria-hidden="true">·</span>
+
+            {% endif %}
+
+            {% if article.reading_minutes %}
+
+                <span>
+                    {{ article.reading_minutes }}
+                    {{ 'دقیقه مطالعه' if fa else 'min read' }}
+                </span>
+
+                <span aria-hidden="true">·</span>
+
+            {% endif %}
+
+            <span>
+                {{ ('فارسی' if article_is_fa else 'انگلیسی')
+                   if fa
+                   else ('Persian' if article_is_fa else 'English') }}
+            </span>
+
+        </div>
+
+    </header>
+
+
+    <!-- Featured image -->
+
+    {% if image_url %}
+
+        <figure class="qn-featured">
+
+            <button
+                id="qn-open-image"
+                type="button"
+                class="qn-image-button"
+                aria-label="{{ 'نمایش تصویر در اندازه بزرگ'
+                              if fa
+                              else 'Enlarge featured image' }}"
+            >
+
+                <img
+                    src="{{ image_url }}"
+                    alt=""
+                    {% if featured_image.width and featured_image.height %}
+                        width="{{ featured_image.width }}"
+                        height="{{ featured_image.height }}"
+                    {% endif %}
+                    decoding="async"
+                    fetchpriority="high"
+                >
+
+            </button>
+
+            <figcaption class="qn-image-caption">
+
+                {{ 'برای مشاهده تصویر در اندازه بزرگ کلیک کنید.'
+                   if fa
+                   else 'Click the image to view it in full size.' }}
+
+            </figcaption>
+
+        </figure>
+
+
+        <!-- Full-screen image viewer -->
+
+        <dialog
+            id="qn-image-dialog"
+            class="qn-image-dialog"
+            aria-label="{{ 'تصویر مقاله' if fa else 'Article image' }}"
+        >
+
+            <button
+                id="qn-close-image"
+                type="button"
+                class="qn-image-close"
+            >
+                {{ 'بستن' if fa else 'Close' }} ×
+            </button>
+
+            <img
+                id="qn-enlarged-image"
+                alt=""
+                data-src="{{ image_url }}"
+            >
+
+        </dialog>
+
+    {% endif %}
+
+
+    <!-- Reading area -->
+
+    <div id="qn-reading-area" class="qn-reading-area">
+
+        <!-- Reading controls -->
+
+        <div id="qn-toolbar" class="qn-toolbar" hidden>
+
+            <div class="qn-controls">
+
+                <button
+                    id="qn-font-smaller"
+                    type="button"
+                    class="qn-button"
+                    aria-label="{{ 'کوچک کردن متن'
+                                  if fa
+                                  else 'Decrease text size' }}"
+                >
+                    A−
+                </button>
+
+                <button
+                    id="qn-font-reset"
+                    type="button"
+                    class="qn-button"
+                    aria-label="{{ 'اندازه پیش‌فرض متن'
+                                  if fa
+                                  else 'Reset text size' }}"
+                >
+                    A
+                </button>
+
+                <button
+                    id="qn-font-larger"
+                    type="button"
+                    class="qn-button"
+                    aria-label="{{ 'بزرگ کردن متن'
+                                  if fa
+                                  else 'Increase text size' }}"
+                >
+                    A+
+                </button>
+
+            </div>
+
+            <div class="qn-controls">
+
+                <button
+                    id="qn-mode"
+                    type="button"
+                    class="qn-button"
+                    aria-pressed="false"
+                    hidden
+                >
+                    {{ 'مطالعه پیوسته' if fa else 'Continuous reading' }}
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- Page progress -->
+
+        <div
+            id="qn-progress"
+            class="qn-progress"
+            role="progressbar"
+            aria-label="{{ 'پیشرفت مطالعه' if fa else 'Reading progress' }}"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            hidden
+        >
+
+            <div
+                id="qn-progress-fill"
+                class="qn-progress-fill"
+            ></div>
+
+        </div>
+
+
+        <!-- Original article content -->
+
+        <div
+            id="qn-source"
+            lang="{{ article.language }}"
+            dir="{{ 'rtl' if article_is_fa else 'ltr' }}"
+            class="qn-content
+                   {{ 'qn-poetry' if section == 'poetry' else '' }}"
+        >
+
+            {# Render only server-sanitized HTML #}
+
+            {% if article.body_html %}
+
+                {{ article.body_html | safe }}
+
+            {% elif article.body_text %}
+
+                <div class="qn-plain-text">{{ article.body_text }}</div>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- Paginated article content -->
+
+        <div
+            id="qn-page"
+            class="qn-content qn-page
+                   {{ 'qn-poetry' if section == 'poetry' else '' }}"
+            lang="{{ article.language }}"
+            dir="{{ 'rtl' if article_is_fa else 'ltr' }}"
+            tabindex="-1"
+            hidden
+        ></div>
+
+
+        <!-- Page navigation -->
+
+        <nav
+            id="qn-pagination"
+            class="qn-pagination"
+            aria-label="{{ 'صفحه‌بندی مقاله' if fa else 'Article pages' }}"
+            dir="{{ 'rtl' if article_is_fa else 'ltr' }}"
+            hidden
+        >
+
+            <button
+                id="qn-previous"
+                type="button"
+                class="qn-button"
+            >
+
+                <span aria-hidden="true">
+                    {{ '→' if article_is_fa else '←' }}
+                </span>
+
+                {{ 'قبلی' if fa else 'Previous' }}
+
+            </button>
+
+            <span
+                id="qn-page-number"
+                class="qn-page-number"
+                aria-live="polite"
+                dir="{{ 'rtl' if fa else 'ltr' }}"
+            ></span>
+
+            <button
+                id="qn-next"
+                type="button"
+                class="qn-button"
+            >
+
+                {{ 'بعدی' if fa else 'Next' }}
+
+                <span aria-hidden="true">
+                    {{ '←' if article_is_fa else '→' }}
+                </span>
+
+            </button>
+
+        </nav>
+
+
+        <!-- End of article -->
+
+        <div id="qn-ending">
+
+            <div class="qn-ornament" aria-hidden="true">
+                ◆
+            </div>
+
+            <footer class="qn-footer">
+
+                <div>
+
+                    <p class="qn-footer-label">
+                        {{ 'نویسنده' if fa else 'Written by' }}
+                    </p>
+
+                    <p class="qn-footer-author">
+                        <bdi>{{ author.public_name }}</bdi>
+                    </p>
+
+                </div>
+
+                <a href="{{ back_url }}" class="qn-back">
+
+                    <span aria-hidden="true">
+                        {{ '→' if fa else '←' }}
+                    </span>
+
+                    {{ back_label }}
+
+                </a>
+
+            </footer>
+
+        </div>
+
     </div>
-  </header>
-
-  <!-- Optional article image -->
-  {% if article.image %}
-    <img
-      src="{{ url_for('static', filename=article.image) }}"
-      alt="{{ article.image_alt | default('') }}"
-      class="mt-8 h-auto max-h-96 w-full rounded-sm object-contain"
-      decoding="async"
-    >
-  {% endif %}
-
-  <!-- Original article content; no automatic translation -->
-  <div
-    lang="{{ article.language }}"
-    dir="{{ 'rtl' if article_is_fa else 'ltr' }}"
-    class="mt-8 space-y-6 text-lg leading-loose text-slate-700"
-  >
-    {% for paragraph in article.paragraphs %}
-      <p>{{ paragraph }}</p>
-    {% endfor %}
-  </div>
-
-  <footer class="mt-12 border-t border-stone-300 pt-6">
-    <a
-      href="{{ back_url }}"
-      class="inline-flex items-center gap-2 rounded text-sm font-medium text-teal-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700"
-    >
-      <span aria-hidden="true">{{ '→' if fa else '←' }}</span>
-      {{ back_label }}
-    </a>
-  </footer>
 
 </article>
+
+<script src="{{ url_for('static', filename='js/article_reader.js') }}" defer></script>
+
 {% endblock %}

@@ -20,7 +20,7 @@
     <div class="flex items-center justify-between border-b border-white/10 p-6">
 
         <a
-            href="{{ url_for('admin_dashboard', lang=lang) }}"
+            href="{{ url_for('admin.admin_dashboard', lang=lang) }}"
             class="flex items-center gap-3">
 
             <div class="flex h-12 w-12 items-center justify-center
@@ -59,8 +59,9 @@
             </p>
 
             <a
-                href="{{ url_for('admin_dashboard', lang=lang) }}#overview"
-                class="nav-link active flex items-center gap-3 rounded-xl p-3 text-sm font-semibold">
+                href="{{ url_for('admin.admin_dashboard', lang=lang) }}#overview"
+                class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm font-semibold
+                      {{ 'active' if request.endpoint == 'admin.admin_dashboard' else '' }}">
 
                 <i data-lucide="layout-dashboard" class="h-5 w-5"></i>
                 {{ "داشبورد" if fa else "Dashboard" }}
@@ -76,25 +77,30 @@
             <div class="space-y-1">
 
                 <a
-                    href="{{ url_for('admin_dashboard', lang=lang) }}#reviews"
-                    class="nav-link flex items-center justify-between rounded-xl p-3 text-sm">
+                  href="{{ url_for('admin.editorial_reviews', lang=lang) }}"
+                  class="nav-link flex items-center justify-between rounded-xl p-3 text-sm transition hover:bg-white/10">
 
-                    <span class="flex items-center gap-3">
-                        <i data-lucide="clipboard-check" class="h-5 w-5"></i>
-                        {{ "بررسی مقالات" if fa else "Editorial Reviews" }}
-                    </span>
-                </a>
+                  <span class="flex items-center gap-3">
+                      <i data-lucide="clipboard-check" class="h-5 w-5"></i>
+                      {{ "بررسی مقالات" if fa else "Editorial Reviews" }}
+                  </span>
+
+                  <i data-lucide="chevron-left"
+                    class="h-4 w-4 text-teal-300 {{ 'rotate-180' if fa else '' }}">
+                  </i>
+              </a>
 
                 <a
-                    href="{{ url_for('admin_dashboard', lang=lang) }}#reviews"
-                    class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm">
+                    href="{{ url_for('admin.all_articles', lang=lang) }}"
+                    class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm
+                          {{ 'active' if request.endpoint == 'admin.all_articles' else '' }}">
 
                     <i data-lucide="files" class="h-5 w-5"></i>
                     {{ "همه مقالات" if fa else "All Articles" }}
                 </a>
 
                 <a
-                    href="{{ url_for('admin_dashboard', lang=lang) }}#categories"
+                    href="{{ url_for('admin.admin_dashboard', lang=lang) }}#categories"
                     class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm">
 
                     <i data-lucide="tags" class="h-5 w-5"></i>
@@ -102,7 +108,7 @@
                 </a>
 
                 <a
-                    href="{{ url_for('admin_dashboard', lang=lang) }}#quick-actions"
+                    href="{{ url_for('admin.admin_dashboard', lang=lang) }}#quick-actions"
                     class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm">
 
                     <i data-lucide="images" class="h-5 w-5"></i>
@@ -121,7 +127,7 @@
             <div class="space-y-1">
 
                 <a
-                    href="{{ url_for('admin_dashboard', lang=lang) }}#writers"
+                    href="{{ url_for('admin.admin_dashboard', lang=lang) }}#writers"
                     class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm">
 
                     <i data-lucide="users" class="h-5 w-5"></i>
@@ -129,7 +135,7 @@
                 </a>
 
                 <a
-                    href="{{ url_for('admin_dashboard', lang=lang) }}#quick-actions"
+                    href="{{ url_for('admin.admin_dashboard', lang=lang) }}#quick-actions"
                     class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm">
 
                     <i data-lucide="shield-check" class="h-5 w-5"></i>
@@ -148,7 +154,7 @@
             <div class="space-y-1">
 
                 <a
-                    href="{{ url_for('admin_dashboard', lang=lang) }}#activity"
+                    href="{{ url_for('admin.admin_dashboard', lang=lang) }}#activity"
                     class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm">
 
                     <i data-lucide="activity" class="h-5 w-5"></i>
@@ -156,7 +162,7 @@
                 </a>
 
                 <a
-                    href="{{ url_for('admin_dashboard', lang=lang) }}#quick-actions"
+                    href="{{ url_for('admin.admin_dashboard', lang=lang) }}#quick-actions"
                     class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm">
 
                     <i data-lucide="settings" class="h-5 w-5"></i>
