@@ -66,7 +66,7 @@
       ('poetry', 'Poetry', 'شعر'),
       ('reports', 'Reports', 'گزارش‌ها'),
       ('criticism', 'Criticism', 'نقد'),
-      ('archive', 'Archive', 'آرشیو'),
+      ('public.archive', 'Archive', 'آرشیو'),
       ('auth.login', 'Login', 'ورود')
     ] %}
 
@@ -120,7 +120,7 @@
         ('poetry', 'Poetry', 'شعر'),
         ('reports', 'Reports', 'گزارش‌ها'),
         ('criticism', 'Criticism', 'نقد'),
-        ('archive', 'Archive', 'آرشیو')
+        ('public.archive', 'Archive', 'آرشیو')
       ] %}
 
       {% for endpoint, en, fa in navigation %}
@@ -205,7 +205,7 @@
               <path d="M7 9h9M7 13h6"/>
             </svg>
 
-          {% elif endpoint == 'archive' %}
+          {% elif endpoint == 'public.archive' %}
             <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24"
                 fill="none" stroke="currentColor"
                 stroke-width="1.8"

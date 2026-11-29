@@ -10,7 +10,9 @@ from flask import Flask, abort, redirect, render_template, request, url_for
 from flask.typing import ResponseReturnValue
 
 from models import User
-from models.extensions import db, migrate, login_manager, csrf
+
+from models.extensions import db, migrate, login_manager, csrf, cache
+
 
 from routes.auth import auth_bp
 
@@ -30,6 +32,10 @@ app: Flask = Flask(__name__)
 
 # Application configuration
 
+app.config["CACHE_TYPE"] = "SimpleCache"
+app.config["CACHE_DEFAULT_TIMEOUT"] = 60
+app.config["CACHE_THRESHOLD"] = 1000
+
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ["DATABASE_URL"]
@@ -46,6 +52,7 @@ db.init_app(app)
 migrate.init_app(app, db)
 login_manager.init_app(app)
 csrf.init_app(app)
+cache.init_app(app)
 
 
 # Register blueprints

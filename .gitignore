@@ -6,7 +6,11 @@ __pycache__/
 
 # Environment / secrets
 .env
-.env.cloudinary-admin
+.env.*
+!.env.example
+
+# Flask
+instance/
 
 # macOS
 .DS_Store
@@ -17,3 +21,10 @@ node_modules/
 # IDE
 .vscode/
 .idea/
+
+# Logs
+*.log
+
+# Testing
+.pytest_cache/
+.coverage

@@ -95,13 +95,28 @@ def archive(lang: str) -> ResponseReturnValue:
     if lang not in ("en", "fa"):
         abort(404, description="Unsupported language.")
 
-    article_language = request.args.get(
+    article_language: str = request.args.get(
        "language",
        default=lang,
        type=str,
     )
-    if article_language is None:
-       abort(404, description="Unsupported langauge.")
+    if article_language not in ("en", "fa"):
+       abort(400, description="Unsupported article language.")
+    sort: str = request.args.get(
+       "sort",
+       default="newest",
+       type=str
+    )
+    page: int = request.args.get(
+       "page",
+       default=1,
+       type=int,
+    )
+    if sort not in ("newest", "oldest"):
+       abort(400, description="Unsupported sort option.")
+
+    page = max(page, 1)
+
     pagination: Pagination = get_public_articles(
        article_language=article_language,
        sort=sort,
@@ -111,6 +126,10 @@ def archive(lang: str) -> ResponseReturnValue:
     )
     return render_template(
         "archive.html",
-        pagination,
-        pagination.items,
+        lang=lang,
+        pagination=pagination,
+        archive_articles=pagination.items,
+        total=pagination.total,
+        article_language=article_language,
+        sort=sort,
     )

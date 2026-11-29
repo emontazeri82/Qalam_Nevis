@@ -11,6 +11,7 @@
 {% set featured_image = parent_article.featured_image %}
 {% set image_url = media_url(featured_image) %}
 {% set section = parent_article.category.slug %}
+{% set back_section = 'archive' if article.status == 'archived' else section %}
 
 {% set category_labels = {
   'stories': ('داستان‌ها', 'Stories'),
@@ -33,16 +34,20 @@
 %}
 
 {% set back_label =
-  back_labels.get(section, ('بازگشت به خانه', 'Back to Home'))[0 if fa else 1]
+  back_labels.get(back_section, ('بازگشت به خانه', 'Back to Home'))[0 if fa else 1]
 %}
 
-{% if section == 'archive' %}
-  {% set back_url = url_for('archive', lang=lang) %}
-{% elif section in ('stories', 'reports', 'criticism', 'poetry') %}
+{% if back_section == 'archive' %}
+  {% set back_url = url_for(
+    'public.archive',
+    lang=lang,
+    language=article.language
+  ) %}
+{% elif back_section in ('stories', 'reports', 'criticism', 'poetry') %}
   {% set back_url = url_for(
     'public.article_section',
     lang=lang,
-    section=section,
+    section=back_section,
     language=article.language
   ) %}
 {% else %}
@@ -962,7 +967,9 @@
 
             {% if article.body_html %}
 
-                {{ article.body_html | safe }}
+                {% cache 60, "article_body", article.id|string, article.updated_at|string %}
+                    {{ article.body_html | safe }}
+                {% endcache %}
 
             {% elif article.body_text %}
 

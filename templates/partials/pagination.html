@@ -2,15 +2,26 @@
 {% if pagination is defined and pagination.pages > 1 %}
 
 {% macro page_url(number) %}
-    {{- url_for(
-        'public.article_section',
-        lang=lang,
-        section=section,
-        language=article_language,
-        sort=sort,
-        page=number
-    ) -}}
+    {%- if request.endpoint == 'public.archive' -%}
+        {{- url_for(
+            'public.archive',
+            lang=lang,
+            language=article_language,
+            sort=sort,
+            page=number
+        ) -}}
+    {%- else -%}
+        {{- url_for(
+            'public.article_section',
+            lang=lang,
+            section=section,
+            language=article_language,
+            sort=sort,
+            page=number
+        ) -}}
+    {%- endif -%}
 {% endmacro %}
+
 {% macro display_number(number) %}
     {%- if pagination_is_fa -%}
         {%- for digit in number | string -%}

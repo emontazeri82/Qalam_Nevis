@@ -11,7 +11,7 @@
       href="{{ url_for('home', lang=lang) }}"
       class="rounded text-xs font-medium text-teal-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700"
     >
-      {{ 'میز نشر / خانه' if is_fa else 'Publish Desk / Home' }}
+      {{ 'قلم نویس / خانه' if is_fa else 'Qalam Nevis / Home' }}
     </a>
 
     <div class="mt-6 flex flex-wrap items-end justify-between gap-5">
@@ -40,13 +40,10 @@
 
       <p class="text-sm text-slate-600">
         <span class="font-semibold text-amber-900">
-          {{ archive_articles | length }}
+          {{ total }}
         </span>
 
-        {{ 'مطلب نمونه' if is_fa and demo
-           else 'مطلب' if is_fa
-           else 'sample articles' if demo
-           else 'articles' }}
+        {{ 'مطلب' if is_fa else 'articles' }}
       </p>
     </div>
   </header>
@@ -54,77 +51,75 @@
   <!-- Disabled preview controls -->
   <div class="border-b border-stone-200 py-5">
     <fieldset
-      disabled
-      aria-describedby="archive-filter-note"
       class="flex flex-wrap items-center justify-between gap-4"
     >
       <legend class="sr-only">
-        {{ 'پیش‌نمایش فیلتر آرشیو' if is_fa
-           else 'Archive filter preview' }}
+        {{ 'فیلترهای آرشیو' if is_fa else 'Archive filters' }}
       </legend>
 
       <div class="flex flex-wrap gap-1 rounded-xl border border-stone-200 bg-white/70 p-1">
-        <button
-          type="button"
-          class="cursor-not-allowed rounded-lg bg-teal-800 px-4 py-2 text-sm font-medium text-white"
-        >
-          {{ 'همه' if is_fa else 'All languages' }}
-        </button>
 
-        <button
-          type="button"
-          lang="fa"
-          class="cursor-not-allowed rounded-lg px-4 py-2 text-sm text-slate-500"
-        >
-          فارسی
-        </button>
+        {% for code, label in [('fa', 'فارسی'), ('en', 'English')] %}
 
-        <button
-          type="button"
-          lang="en"
-          class="cursor-not-allowed rounded-lg px-4 py-2 text-sm text-slate-500"
-        >
-          English
-        </button>
+          <a
+            href="{{ url_for(
+              'public.archive',
+              lang=lang,
+              language=code,
+              sort=sort,
+              page=1
+            ) }}"
+            lang="{{ code }}"
+            {% if article_language == code %}
+              aria-current="true"
+            {% endif %}
+            class="rounded-lg px-4 py-2 text-sm font-medium
+              {{ 'bg-teal-800 text-white'
+                if article_language == code
+                else 'text-slate-600 hover:bg-teal-50' }}"
+          >
+            {{ label }}
+          </a>
+
+        {% endfor %}
+
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <label for="archive-sort-preview" class="text-xs text-slate-600">
+      <form
+        method="GET"
+        action="{{ url_for('public.archive', lang=lang) }}"
+        class="flex flex-wrap items-center gap-2"
+      >
+        <input type="hidden" name="language" value="{{ article_language }}">
+        <input type="hidden" name="page" value="1">
+
+        <label for="archive-sort" class="text-xs text-slate-600">
           {{ 'ترتیب نمایش' if is_fa else 'Order by' }}
         </label>
 
         <select
-          id="archive-sort-preview"
-          class="cursor-not-allowed rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-slate-500"
+          id="archive-sort"
+          name="sort"
+          onchange="this.form.submit()"
+          class="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-slate-700"
         >
-          <option>
+          <option value="newest" {% if sort == 'newest' %}selected{% endif %}>
             {{ 'تازه‌ترین' if is_fa else 'Newest first' }}
           </option>
 
-          <option>
+          <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>
             {{ 'قدیمی‌ترین' if is_fa else 'Oldest first' }}
           </option>
         </select>
-      </div>
+
+        <noscript>
+          <button type="submit" class="rounded-lg bg-teal-800 px-3 py-2 text-sm text-white">
+            {{ 'اعمال' if is_fa else 'Apply' }}
+          </button>
+        </noscript>
+      </form>
     </fieldset>
-
-    <p
-      id="archive-filter-note"
-      class="mt-3 text-xs leading-relaxed text-slate-500"
-    >
-      {{ 'فیلترها و ترتیب نمایش فعلاً فقط بخشی از پیش‌نمایش طراحی هستند.'
-         if is_fa
-         else 'Language filters and sorting are currently design previews only.' }}
-    </p>
   </div>
-
-  {% if demo %}
-    <p class="mt-5 border-s-2 border-amber-500 ps-3 text-xs leading-relaxed text-slate-500">
-      {{ 'برای بررسی چیدمان آرشیو، موقتاً از همان داستان‌های نمونه استفاده شده است؛ این مطالب واقعاً آرشیو نشده‌اند.'
-         if is_fa
-         else 'Existing demo stories are temporarily reused to preview the archive layout; they have not actually been archived.' }}
-    </p>
-  {% endif %}
 
   <!-- Shared article grid -->
   {% with articles=archive_articles, detail_endpoint='public.article_detail', source_section='archive' %}
