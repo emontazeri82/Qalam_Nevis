@@ -1,0 +1,22 @@
+{% set active_category = "poetry" %}
+
+{% set categories = [
+    ("stories", "Stories"),
+    ("poetry", "Poetry"),
+    ("reports", "Reports")
+] %}
+
+{% for value, label in categories %}
+  <a
+      href="{{ url_for(
+          "public.articles",
+          lang=lang,
+          category=value,
+      )}}"
+      {% if active_category == value %}
+          aria-current="true"
+      {% endif %}
+  >
+      {{ label }}
+  </a>
+{% endfor %}

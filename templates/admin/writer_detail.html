@@ -1,0 +1,1665 @@
+
+{% extends "admin/base.html" %}
+
+{% block title %}
+    {{ "مدیریت حساب نویسنده" if lang == "fa" else "Writer Details" }}
+    | Qalam Nevis
+{% endblock %}
+
+
+{% block content %}
+
+{% set fa = lang == "fa" %}
+
+{% set role_codes = writer.user_roles
+    | map(attribute="role.code")
+    | list
+%}
+
+{% set has_editor_role = "editor" in role_codes %}
+
+
+<!-- ====================================================== -->
+<!-- BACK NAVIGATION                                        -->
+<!-- ====================================================== -->
+
+<div class="mb-6">
+
+    <a href="{{ url_for('admin.manage_writers', lang=lang) }}"
+       class="inline-flex items-center gap-2 text-sm font-medium
+              text-slate-600 hover:text-teal-700 transition-colors">
+
+        <i data-lucide="{{ 'arrow-right' if fa else 'arrow-left' }}"
+           class="w-4 h-4"></i>
+
+        {{ "بازگشت به مدیریت نویسندگان"
+           if fa else "Back to Manage Writers" }}
+
+    </a>
+
+</div>
+
+
+<!-- ====================================================== -->
+<!-- PROFILE HERO                                           -->
+<!-- ====================================================== -->
+
+<section class="relative overflow-hidden rounded-2xl
+                bg-teal-950 bg-linear-to-br
+                from-teal-950 via-teal-900 to-teal-700
+                text-white shadow-lg mb-8">
+
+    <div class="absolute -top-20 -right-20 w-64 h-64
+                rounded-full bg-white/5 pointer-events-none">
+    </div>
+
+    <div class="absolute -bottom-24 -left-16 w-72 h-72
+                rounded-full bg-white/5 pointer-events-none">
+    </div>
+
+    <div class="relative p-6 sm:p-8 lg:p-10">
+
+        <div class="flex flex-col sm:flex-row
+                    sm:items-center gap-6">
+
+            <!-- Avatar -->
+
+            <div class="w-24 h-24 shrink-0 rounded-2xl
+                        bg-white/10 border border-white/20
+                        flex items-center justify-center
+                        text-3xl font-bold text-teal-100">
+
+                {{ writer.display_name[:2] | upper }}
+
+            </div>
+
+            <!-- Writer identity -->
+
+            <div class="flex-1 min-w-0">
+
+                <div class="flex items-center gap-2
+                            text-teal-200 text-xs font-semibold
+                            uppercase tracking-wider mb-2">
+
+                    <i data-lucide="user-round"
+                       class="w-4 h-4"></i>
+
+                    {{ "حساب نویسنده"
+                       if fa else "Writer Account" }}
+
+                </div>
+
+                <h1 class="text-2xl sm:text-3xl lg:text-4xl
+                           font-bold wrap-break-word">
+
+                    {{ writer.display_name }}
+
+                </h1>
+
+                <p class="mt-2 text-teal-200 break-all"
+                   dir="ltr">
+
+                    @{{ writer.username }}
+
+                </p>
+
+                <!-- Status and role badges -->
+
+                <div class="flex flex-wrap items-center gap-2 mt-5">
+
+                    {% if writer.is_active %}
+
+                        <span class="inline-flex items-center gap-2
+                                     rounded-full px-3 py-1.5
+                                     text-xs font-semibold
+                                     bg-emerald-400/15
+                                     text-emerald-200
+                                     border border-emerald-400/20">
+
+                            <span class="w-2 h-2 rounded-full
+                                         bg-emerald-400"></span>
+
+                            {{ "فعال" if fa else "Active" }}
+
+                        </span>
+
+                    {% else %}
+
+                        <span class="inline-flex items-center gap-2
+                                     rounded-full px-3 py-1.5
+                                     text-xs font-semibold
+                                     bg-red-400/15 text-red-200
+                                     border border-red-400/20">
+
+                            <span class="w-2 h-2 rounded-full
+                                         bg-red-400"></span>
+
+                            {{ "غیرفعال" if fa else "Inactive" }}
+
+                        </span>
+
+                    {% endif %}
+
+                    <span class="inline-flex items-center gap-2
+                                 rounded-full px-3 py-1.5
+                                 bg-white/10 text-white
+                                 border border-white/20
+                                 text-xs font-semibold">
+
+                        <i data-lucide="pen-line"
+                           class="w-3.5 h-3.5"></i>
+
+                        {{ "نویسنده" if fa else "Writer" }}
+
+                    </span>
+
+                    {% if has_editor_role %}
+
+                        <span class="inline-flex items-center gap-2
+                                     rounded-full px-3 py-1.5
+                                     bg-amber-400/15 text-amber-200
+                                     border border-amber-400/20
+                                     text-xs font-semibold">
+
+                            <i data-lucide="shield-check"
+                               class="w-3.5 h-3.5"></i>
+
+                            {{ "ویراستار" if fa else "Editor" }}
+
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            <!-- Management icon -->
+
+            <div class="hidden lg:flex w-20 h-20 rounded-2xl
+                        bg-white/10 border border-white/10
+                        items-center justify-center">
+
+                <i data-lucide="user-cog"
+                   class="w-10 h-10 text-teal-200"></i>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- ====================================================== -->
+<!-- INACTIVE ACCOUNT NOTICE                                -->
+<!-- ====================================================== -->
+
+{% if not writer.is_active %}
+
+    <div class="flex items-start gap-4 rounded-xl
+                border border-amber-200 bg-amber-50
+                p-5 mb-8">
+
+        <div class="shrink-0 rounded-lg bg-amber-100 p-3">
+
+            <i data-lucide="alert-triangle"
+               class="w-5 h-5 text-amber-700"></i>
+
+        </div>
+
+        <div>
+
+            <h3 class="font-semibold text-amber-900">
+
+                {{ "این حساب غیرفعال است"
+                   if fa else "This account is inactive" }}
+
+            </h3>
+
+            <p class="mt-1 text-sm leading-relaxed
+                      text-amber-800">
+
+                {% if fa %}
+
+                    نویسنده تا زمان فعال‌سازی مجدد حساب،
+                    اجازه دسترسی به بخش‌های محافظت‌شده را ندارد.
+                    مقالات و سوابق او همچنان حفظ می‌شوند.
+
+                {% else %}
+
+                    This writer cannot access protected areas
+                    until the account is reactivated.
+                    Existing articles and account history
+                    are preserved.
+
+                {% endif %}
+
+            </p>
+
+        </div>
+
+    </div>
+
+{% endif %}
+
+
+<!-- ====================================================== -->
+<!-- ACCOUNT SUMMARY CARDS                                  -->
+<!-- ====================================================== -->
+
+<div class="grid grid-cols-1 sm:grid-cols-2
+            xl:grid-cols-3 gap-5 mb-8">
+
+    <!-- Account status -->
+
+    <div class="bg-white border border-slate-200
+                rounded-xl p-5 shadow-sm">
+
+        <div class="flex items-center justify-between mb-4">
+
+            <span class="text-sm font-medium text-slate-500">
+
+                {{ "وضعیت حساب"
+                   if fa else "Account Status" }}
+
+            </span>
+
+            <div class="p-2.5 rounded-xl
+                        {{ 'bg-emerald-50 text-emerald-600'
+                           if writer.is_active
+                           else 'bg-red-50 text-red-600' }}">
+
+                <i data-lucide="{{ 'user-check'
+                                   if writer.is_active
+                                   else 'user-x' }}"
+                   class="w-5 h-5"></i>
+
+            </div>
+
+        </div>
+
+        <p class="text-xl font-bold
+                  {{ 'text-emerald-700'
+                     if writer.is_active
+                     else 'text-red-700' }}">
+
+            {% if writer.is_active %}
+                {{ "فعال" if fa else "Active" }}
+            {% else %}
+                {{ "غیرفعال" if fa else "Inactive" }}
+            {% endif %}
+
+        </p>
+
+    </div>
+
+
+    <!-- Editorial role -->
+
+    <div class="bg-white border border-slate-200
+                rounded-xl p-5 shadow-sm">
+
+        <div class="flex items-center justify-between mb-4">
+
+            <span class="text-sm font-medium text-slate-500">
+
+                {{ "نقش تحریریه"
+                   if fa else "Editorial Role" }}
+
+            </span>
+
+            <div class="p-2.5 rounded-xl
+                        bg-amber-50 text-amber-600">
+
+                <i data-lucide="shield-check"
+                   class="w-5 h-5"></i>
+
+            </div>
+
+        </div>
+
+        <p class="text-xl font-bold text-slate-900">
+
+            {% if has_editor_role %}
+                {{ "نویسنده و ویراستار"
+                   if fa else "Writer & Editor" }}
+            {% else %}
+                {{ "نویسنده"
+                   if fa else "Writer" }}
+            {% endif %}
+
+        </p>
+
+    </div>
+
+
+    <!-- Membership date -->
+
+    <div class="bg-white border border-slate-200
+                rounded-xl p-5 shadow-sm">
+
+        <div class="flex items-center justify-between mb-4">
+
+            <span class="text-sm font-medium text-slate-500">
+
+                {{ "تاریخ عضویت"
+                   if fa else "Member Since" }}
+
+            </span>
+
+            <div class="p-2.5 rounded-xl
+                        bg-blue-50 text-blue-600">
+
+                <i data-lucide="calendar-days"
+                   class="w-5 h-5"></i>
+
+            </div>
+
+        </div>
+
+        <p class="text-xl font-bold text-slate-900"
+           dir="ltr">
+
+            {{ writer.created_at.strftime("%Y-%m-%d")
+               if writer.created_at else "—" }}
+
+        </p>
+
+    </div>
+
+</div>
+
+
+<!-- ====================================================== -->
+<!-- MAIN CONTENT GRID                                      -->
+<!-- ====================================================== -->
+
+<div class="grid grid-cols-1 xl:grid-cols-3
+            gap-6 items-start">
+
+
+    <!-- ================================================== -->
+    <!-- LEFT COLUMN: ACCOUNT INFORMATION                   -->
+    <!-- ================================================== -->
+
+    <div class="xl:col-span-2 space-y-6">
+
+        <section class="bg-white rounded-xl
+                        border border-slate-200 shadow-sm">
+
+            <!-- Section header -->
+
+            <div class="flex items-center gap-3 p-6
+                        border-b border-slate-100">
+
+                <div class="rounded-xl bg-teal-50
+                            text-teal-700 p-3">
+
+                    <i data-lucide="contact-round"
+                       class="w-5 h-5"></i>
+
+                </div>
+
+                <div>
+
+                    <h2 class="text-lg font-bold text-slate-900">
+
+                        {{ "اطلاعات حساب"
+                           if fa else "Account Information" }}
+
+                    </h2>
+
+                    <p class="text-sm text-slate-500 mt-1">
+
+                        {{ "مشخصات و اطلاعات ثبت‌شده نویسنده"
+                           if fa else
+                           "Registered writer profile and details" }}
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="p-6">
+
+                <dl class="grid grid-cols-1
+                           md:grid-cols-2 gap-6">
+
+                    <!-- Display name -->
+
+                    <div>
+
+                        <dt class="text-sm text-slate-500 mb-2">
+
+                            {{ "نام نمایشی"
+                               if fa else "Display Name" }}
+
+                        </dt>
+
+                        <dd class="font-semibold text-slate-900
+                                   wrap-break-word">
+
+                            {{ writer.display_name }}
+
+                        </dd>
+
+                    </div>
+
+                    <!-- Username -->
+
+                    <div>
+
+                        <dt class="text-sm text-slate-500 mb-2">
+
+                            {{ "نام کاربری"
+                               if fa else "Username" }}
+
+                        </dt>
+
+                        <dd class="font-semibold text-slate-900
+                                   break-all">
+
+                            <bdi>@{{ writer.username }}</bdi>
+
+                        </dd>
+
+                    </div>
+
+                    <!-- Email -->
+
+                    <div>
+
+                        <dt class="text-sm text-slate-500 mb-2">
+
+                            {{ "ایمیل"
+                               if fa else "Email Address" }}
+
+                        </dt>
+
+                        <dd class="font-medium text-slate-900
+                                   break-all">
+
+                            <bdi>{{ writer.email }}</bdi>
+
+                        </dd>
+
+                    </div>
+
+                    <!-- Preferred language -->
+
+                    <div>
+
+                        <dt class="text-sm text-slate-500 mb-2">
+
+                            {{ "زبان ترجیحی"
+                               if fa else "Preferred Language" }}
+
+                        </dt>
+
+                        <dd class="font-semibold text-slate-900">
+
+                            {% if writer.preferred_language == "fa" %}
+
+                                {{ "فارسی" if fa else "Farsi" }}
+
+                            {% else %}
+
+                                {{ "انگلیسی" if fa else "English" }}
+
+                            {% endif %}
+
+                        </dd>
+
+                    </div>
+
+                    <!-- Registration date -->
+
+                    <div>
+
+                        <dt class="text-sm text-slate-500 mb-2">
+
+                            {{ "تاریخ ثبت‌نام"
+                               if fa else "Registration Date" }}
+
+                        </dt>
+
+                        <dd class="font-medium text-slate-900">
+
+                            <bdi>
+
+                                {{ writer.created_at.strftime(
+                                    "%Y-%m-%d %H:%M %Z"
+                                ) if writer.created_at else "—" }}
+
+                            </bdi>
+
+                        </dd>
+
+                    </div>
+
+                    <!-- Last login -->
+
+                    <div>
+
+                        <dt class="text-sm text-slate-500 mb-2">
+
+                            {{ "آخرین ورود"
+                               if fa else "Last Login" }}
+
+                        </dt>
+
+                        <dd class="font-medium text-slate-900">
+
+                            {% if writer.last_login_at %}
+
+                                <bdi>
+
+                                    {{ writer.last_login_at.strftime(
+                                        "%Y-%m-%d %H:%M %Z"
+                                    ) }}
+
+                                </bdi>
+
+                            {% else %}
+
+                                <span class="text-slate-400">
+
+                                    {{ "هنوز وارد نشده است"
+                                       if fa else "Never logged in" }}
+
+                                </span>
+
+                            {% endif %}
+
+                        </dd>
+
+                    </div>
+
+                    <!-- UUID -->
+
+                    <div class="md:col-span-2">
+
+                        <dt class="text-sm text-slate-500 mb-2">
+
+                            {{ "شناسه حساب"
+                               if fa else "Account Identifier" }}
+
+                        </dt>
+
+                        <dd class="rounded-lg bg-slate-50
+                                   border border-slate-200
+                                   p-3 font-mono text-xs
+                                   text-slate-600 break-all"
+                            dir="ltr">
+
+                            {{ writer.id }}
+
+                        </dd>
+
+                    </div>
+
+                </dl>
+
+            </div>
+
+        </section>
+
+
+        <!-- ============================================== -->
+        <!-- BIOGRAPHY                                      -->
+        <!-- ============================================== -->
+
+        <section class="bg-white rounded-xl
+                        border border-slate-200 shadow-sm">
+
+            <div class="flex items-center gap-3 p-6
+                        border-b border-slate-100">
+
+                <div class="rounded-xl bg-slate-100
+                            text-slate-600 p-3">
+
+                    <i data-lucide="book-open"
+                       class="w-5 h-5"></i>
+
+                </div>
+
+                <h2 class="text-lg font-bold text-slate-900">
+
+                    {{ "درباره نویسنده"
+                       if fa else "Writer Biography" }}
+
+                </h2>
+
+            </div>
+
+            <div class="p-6">
+
+                {% if writer.bio %}
+
+                    <p class="text-sm leading-8 text-slate-700
+                              whitespace-pre-wrap break-words"
+                       dir="auto">{{ writer.bio }}</p>
+
+                {% else %}
+
+                    <div class="text-center py-8">
+
+                        <i data-lucide="file-text"
+                           class="w-10 h-10 mx-auto mb-3
+                                  text-slate-300"></i>
+
+                        <p class="text-sm text-slate-500">
+
+                            {{ "نویسنده هنوز توضیحی ثبت نکرده است."
+                               if fa else
+                               "This writer has not added a biography." }}
+
+                        </p>
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+
+        <!-- ============================================== -->
+        <!-- ASSIGNED ROLES                                 -->
+        <!-- ============================================== -->
+
+        <section class="bg-white rounded-xl
+                        border border-slate-200 shadow-sm">
+
+            <div class="flex items-center gap-3 p-6
+                        border-b border-slate-100">
+
+                <div class="rounded-xl bg-indigo-50
+                            text-indigo-600 p-3">
+
+                    <i data-lucide="shield"
+                       class="w-5 h-5"></i>
+
+                </div>
+
+                <div>
+
+                    <h2 class="text-lg font-bold text-slate-900">
+
+                        {{ "نقش‌های اختصاص‌یافته"
+                           if fa else "Assigned Roles" }}
+
+                    </h2>
+
+                    <p class="text-sm text-slate-500 mt-1">
+
+                        {{ "سطوح دسترسی این حساب"
+                           if fa else
+                           "Access roles associated with this account" }}
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="p-6 space-y-4">
+
+                {% for role_code in role_codes %}
+
+                    <div class="flex items-center gap-4
+                                rounded-xl border border-slate-200
+                                bg-slate-50 p-4">
+
+                        {% if role_code == "writer" %}
+
+                            <div class="rounded-lg p-3
+                                        bg-teal-100 text-teal-700">
+
+                                <i data-lucide="pen-line"
+                                   class="w-5 h-5"></i>
+
+                            </div>
+
+                            <div class="flex-1">
+
+                                <h3 class="font-semibold
+                                           text-slate-900">
+
+                                    {{ "نویسنده"
+                                       if fa else "Writer" }}
+
+                                </h3>
+
+                                <p class="text-sm text-slate-500 mt-1">
+
+                                    {{ "ایجاد، ویرایش و ارسال مقالات"
+                                       if fa else
+                                       "Create, edit and submit articles" }}
+
+                                </p>
+
+                            </div>
+
+                            <span class="text-xs font-medium
+                                         text-teal-700">
+
+                                {{ "نقش پایه"
+                                   if fa else "Base role" }}
+
+                            </span>
+
+                        {% elif role_code == "editor" %}
+
+                            <div class="rounded-lg p-3
+                                        bg-amber-100 text-amber-700">
+
+                                <i data-lucide="shield-check"
+                                   class="w-5 h-5"></i>
+
+                            </div>
+
+                            <div class="flex-1">
+
+                                <h3 class="font-semibold
+                                           text-slate-900">
+
+                                    {{ "ویراستار"
+                                       if fa else "Editor" }}
+
+                                </h3>
+
+                                <p class="text-sm text-slate-500 mt-1">
+
+                                    {{ "بررسی مقالات با رعایت محدودیت‌های تحریریه"
+                                       if fa else
+                                       "Review articles within editorial restrictions" }}
+
+                                </p>
+
+                            </div>
+
+                        {% else %}
+
+                            <div class="rounded-lg p-3
+                                        bg-slate-200 text-slate-600">
+
+                                <i data-lucide="shield"
+                                   class="w-5 h-5"></i>
+
+                            </div>
+
+                            <span class="font-semibold
+                                         text-slate-700">
+
+                                {{ role_code }}
+
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+    </div>
+
+
+    <!-- ================================================== -->
+    <!-- RIGHT COLUMN: MANAGEMENT ACTIONS                   -->
+    <!-- ================================================== -->
+
+    <aside class="space-y-6">
+
+
+        <!-- ============================================== -->
+        <!-- EDITOR ROLE MANAGEMENT                         -->
+        <!-- ============================================== -->
+
+        <section class="bg-white rounded-xl
+                        border border-slate-200 shadow-sm
+                        overflow-hidden">
+
+            <div class="flex items-center gap-3 p-5
+                        border-b border-slate-100">
+
+                <div class="rounded-xl bg-amber-50
+                            text-amber-700 p-3">
+
+                    <i data-lucide="shield-check"
+                       class="w-5 h-5"></i>
+
+                </div>
+
+                <h2 class="font-bold text-slate-900">
+
+                    {{ "مدیریت نقش"
+                       if fa else "Role Management" }}
+
+                </h2>
+
+            </div>
+
+            <div class="p-5">
+
+                {% if has_editor_role %}
+
+                    <h3 class="font-semibold text-slate-900">
+
+                        {{ "حذف نقش ویراستار"
+                           if fa else "Remove Editor Role" }}
+
+                    </h3>
+
+                    <p class="text-sm leading-7
+                              text-slate-500 mt-2 mb-5">
+
+                        {% if fa %}
+
+                            با حذف نقش ویراستار، دسترسی به مرکز
+                            تحریریه لغو می‌شود، اما نقش نویسنده
+                            و مقالات او حفظ خواهند شد.
+
+                        {% else %}
+
+                            Remove editorial permissions while
+                            preserving the Writer role and all
+                            existing articles.
+
+                        {% endif %}
+
+                    </p>
+
+                    <button type="button"
+                            data-writer-action="remove_editor"
+                            class="w-full flex items-center
+                                   justify-center gap-2
+                                   rounded-lg border border-amber-300
+                                   bg-amber-50 text-amber-800
+                                   px-4 py-3 text-sm font-semibold
+                                   hover:bg-amber-100 transition-colors">
+
+                        <i data-lucide="shield-minus"
+                           class="w-4 h-4"></i>
+
+                        {{ "حذف نقش ویراستار"
+                           if fa else "Remove Editor Role" }}
+
+                    </button>
+
+                {% else %}
+
+                    <h3 class="font-semibold text-slate-900">
+
+                        {{ "اختصاص نقش ویراستار"
+                           if fa else "Assign Editor Role" }}
+
+                    </h3>
+
+                    <p class="text-sm leading-7
+                              text-slate-500 mt-2 mb-5">
+
+                        {% if fa %}
+
+                            با اختصاص نقش ویراستار، نویسنده
+                            در صورت فعال بودن حساب می‌تواند
+                            به مرکز تحریریه دسترسی داشته باشد.
+
+                        {% else %}
+
+                            Grant editorial permissions while
+                            preserving the Writer role.
+                            Editorial access requires an active account.
+
+                        {% endif %}
+
+                    </p>
+
+                    <button type="button"
+                            data-writer-action="assign_editor"
+                            class="w-full flex items-center
+                                   justify-center gap-2
+                                   rounded-lg bg-teal-700
+                                   text-white px-4 py-3
+                                   text-sm font-semibold
+                                   hover:bg-teal-800 transition-colors">
+
+                        <i data-lucide="shield-plus"
+                           class="w-4 h-4"></i>
+
+                        {{ "اختصاص نقش ویراستار"
+                           if fa else "Assign Editor Role" }}
+
+                    </button>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+
+        <!-- ============================================== -->
+        <!-- ACCOUNT STATUS MANAGEMENT                      -->
+        <!-- ============================================== -->
+
+        <section class="bg-white rounded-xl
+                        border border-slate-200 shadow-sm
+                        overflow-hidden">
+
+            <div class="flex items-center gap-3 p-5
+                        border-b border-slate-100">
+
+                <div class="rounded-xl bg-slate-100
+                            text-slate-600 p-3">
+
+                    <i data-lucide="user-cog"
+                       class="w-5 h-5"></i>
+
+                </div>
+
+                <h2 class="font-bold text-slate-900">
+
+                    {{ "مدیریت حساب"
+                       if fa else "Account Management" }}
+
+                </h2>
+
+            </div>
+
+            <div class="p-5">
+
+                {% if writer.is_active %}
+
+                    <h3 class="font-semibold text-slate-900">
+
+                        {{ "غیرفعال‌سازی حساب"
+                           if fa else "Deactivate Account" }}
+
+                    </h3>
+
+                    <p class="text-sm leading-7
+                              text-slate-500 mt-2 mb-5">
+
+                        {% if fa %}
+
+                            دسترسی نویسنده به بخش‌های محافظت‌شده
+                            مسدود می‌شود، بدون آنکه حساب، مقالات
+                            یا سوابق او حذف شوند.
+
+                        {% else %}
+
+                            Prevent the writer from accessing
+                            protected areas without deleting
+                            the account, articles or history.
+
+                        {% endif %}
+
+                    </p>
+
+                    <button type="button"
+                            data-writer-action="deactivate"
+                            class="w-full flex items-center
+                                   justify-center gap-2
+                                   rounded-lg border border-red-200
+                                   bg-red-50 text-red-700
+                                   px-4 py-3 text-sm font-semibold
+                                   hover:bg-red-100 transition-colors">
+
+                        <i data-lucide="user-x"
+                           class="w-4 h-4"></i>
+
+                        {{ "غیرفعال‌سازی نویسنده"
+                           if fa else "Deactivate Writer" }}
+
+                    </button>
+
+                {% else %}
+
+                    <h3 class="font-semibold text-slate-900">
+
+                        {{ "فعال‌سازی مجدد حساب"
+                           if fa else "Reactivate Account" }}
+
+                    </h3>
+
+                    <p class="text-sm leading-7
+                              text-slate-500 mt-2 mb-5">
+
+                        {% if fa %}
+
+                            دسترسی نویسنده بر اساس نقش‌های
+                            اختصاص‌یافته به حساب بازیابی می‌شود.
+
+                        {% else %}
+
+                            Restore account access according
+                            to the writer's assigned roles.
+
+                        {% endif %}
+
+                    </p>
+
+                    <button type="button"
+                            data-writer-action="reactivate"
+                            class="w-full flex items-center
+                                   justify-center gap-2
+                                   rounded-lg bg-emerald-600
+                                   text-white px-4 py-3
+                                   text-sm font-semibold
+                                   hover:bg-emerald-700
+                                   transition-colors">
+
+                        <i data-lucide="user-check"
+                           class="w-4 h-4"></i>
+
+                        {{ "فعال‌سازی مجدد نویسنده"
+                           if fa else "Reactivate Writer" }}
+
+                    </button>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+
+        <!-- ============================================== -->
+        <!-- SECURITY INFORMATION                           -->
+        <!-- ============================================== -->
+
+        <section class="rounded-xl border border-teal-200
+                        bg-teal-50 p-5">
+
+            <div class="flex items-center gap-2 mb-3">
+
+                <i data-lucide="shield-check"
+                   class="w-5 h-5 text-teal-700"></i>
+
+                <h2 class="font-semibold text-teal-900">
+
+                    {{ "ملاحظات امنیتی"
+                       if fa else "Security Guidelines" }}
+
+                </h2>
+
+            </div>
+
+            <ul class="space-y-3 text-sm leading-6
+                       text-teal-800">
+
+                <li class="flex items-start gap-2">
+
+                    <i data-lucide="check-circle"
+                       class="w-4 h-4 mt-1 shrink-0"></i>
+
+                    {{ "فقط مدیران مجاز به تغییر حساب‌ها هستند."
+                       if fa else
+                       "Only administrators can modify writer accounts." }}
+
+                </li>
+
+                <li class="flex items-start gap-2">
+
+                    <i data-lucide="check-circle"
+                       class="w-4 h-4 mt-1 shrink-0"></i>
+
+                    {{ "تغییر نقش، مقالات نویسنده را حذف نمی‌کند."
+                       if fa else
+                       "Role changes do not delete existing articles." }}
+
+                </li>
+
+                <li class="flex items-start gap-2">
+
+                    <i data-lucide="check-circle"
+                       class="w-4 h-4 mt-1 shrink-0"></i>
+
+                    {{ "غیرفعال‌سازی حساب قابل بازگشت است."
+                       if fa else
+                       "Account deactivation is reversible." }}
+
+                </li>
+
+                <li class="flex items-start gap-2">
+
+                    <i data-lucide="check-circle"
+                       class="w-4 h-4 mt-1 shrink-0"></i>
+
+                    {{ "تمام عملیات نیازمند تأیید هستند."
+                       if fa else
+                       "All actions require confirmation in this interface." }}
+
+                </li>
+
+            </ul>
+
+        </section>
+
+    </aside>
+
+</div>
+
+
+<!-- ====================================================== -->
+<!-- CONFIRMATION DIALOG                                    -->
+<!-- ====================================================== -->
+
+<dialog id="writer-action-dialog"
+        aria-labelledby="confirmation-title"
+        aria-describedby="confirmation-description"
+        class="w-[calc(100%-2rem)] max-w-md m-auto p-0
+               rounded-2xl shadow-2xl border-0
+               backdrop:bg-slate-950/60">
+
+    <div class="bg-white rounded-2xl overflow-hidden">
+
+        <!-- Dialog header -->
+
+        <div class="flex items-center justify-between
+                    px-6 py-4 border-b border-slate-100">
+
+            <span class="text-sm font-semibold text-slate-600">
+
+                {{ "تأیید عملیات"
+                   if fa else "Confirm Action" }}
+
+            </span>
+
+            <button type="button"
+                    id="close-writer-dialog"
+                    aria-label="{{ 'بستن' if fa else 'Close' }}"
+                    class="p-2 rounded-lg text-slate-400
+                           hover:text-slate-700 hover:bg-slate-100">
+
+                <i data-lucide="x"
+                   class="w-5 h-5"></i>
+
+            </button>
+
+        </div>
+
+        <!-- Dialog content -->
+
+        <div class="p-6">
+
+            <div id="confirmation-icon-container"
+                 class="w-14 h-14 rounded-xl
+                        flex items-center justify-center
+                        mb-5 bg-amber-100 text-amber-700">
+
+                <i data-lucide="alert-triangle"
+                   class="w-7 h-7"></i>
+
+            </div>
+
+            <h2 id="confirmation-title"
+                class="text-xl font-bold text-slate-900 mb-3">
+            </h2>
+
+            <p id="confirmation-description"
+               class="text-sm leading-7 text-slate-600">
+            </p>
+
+            <div class="mt-5 rounded-xl border border-slate-200
+                        bg-slate-50 p-4">
+
+                <div class="flex items-center gap-3">
+
+                    <div class="w-10 h-10 rounded-lg
+                                bg-teal-100 text-teal-800
+                                flex items-center justify-center
+                                font-bold shrink-0">
+
+                        {{ writer.display_name[:2] | upper }}
+
+                    </div>
+
+                    <div class="min-w-0">
+
+                        <p class="font-semibold text-slate-900
+                                  wrap-break-word">
+
+                            {{ writer.display_name }}
+
+                        </p>
+
+                        <p class="text-xs text-slate-500 break-all">
+
+                            <bdi>@{{ writer.username }}</bdi>
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- POST form -->
+
+        <form id="writer-action-form"
+              method="POST"
+              action="{{ url_for(
+                  'admin.writer_action',
+                  lang=lang,
+                  writer_id=writer.id
+              ) }}">
+
+            {{ form.csrf_token }}
+
+            {{ form.action(id="writer-action-input") }}
+
+            <div class="flex flex-col-reverse sm:flex-row
+                        gap-3 p-6 bg-slate-50
+                        border-t border-slate-100">
+
+                <button type="button"
+                        id="cancel-writer-action"
+                        autofocus
+                        class="flex-1 px-4 py-3 rounded-lg
+                               border border-slate-300 bg-white
+                               text-slate-700 text-sm font-semibold
+                               hover:bg-slate-100 transition-colors">
+
+                    {{ "انصراف" if fa else "Cancel" }}
+
+                </button>
+
+                <button type="submit"
+                        id="confirm-writer-action"
+                        disabled
+                        class="flex-1 px-4 py-3 rounded-lg
+                               text-white text-sm font-semibold
+                               bg-teal-700 hover:bg-teal-800
+                               disabled:opacity-60
+                               disabled:cursor-not-allowed
+                               transition-colors">
+
+                    <span id="confirm-writer-action-label">
+
+                        {{ "تأیید" if fa else "Confirm" }}
+
+                    </span>
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</dialog>
+
+
+<noscript>
+
+    <div class="mt-6 p-4 rounded-xl border border-amber-200
+                bg-amber-50 text-sm text-amber-800">
+
+        {{ "برای انجام عملیات مدیریت حساب، جاوااسکریپت را فعال کنید."
+           if fa else
+           "Enable JavaScript to perform writer management actions." }}
+
+    </div>
+
+</noscript>
+
+{% endblock %}
+
+
+<!-- ====================================================== -->
+<!-- JAVASCRIPT                                             -->
+<!-- ====================================================== -->
+
+{% block extra_js %}
+
+{{ super() }}
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const isFarsi = document.documentElement.lang === "fa";
+
+    const dialog = document.getElementById(
+        "writer-action-dialog"
+    );
+
+    const form = document.getElementById(
+        "writer-action-form"
+    );
+
+    const actionInput = document.getElementById(
+        "writer-action-input"
+    );
+
+    const title = document.getElementById(
+        "confirmation-title"
+    );
+
+    const description = document.getElementById(
+        "confirmation-description"
+    );
+
+    const iconContainer = document.getElementById(
+        "confirmation-icon-container"
+    );
+
+    const confirmButton = document.getElementById(
+        "confirm-writer-action"
+    );
+
+    const confirmLabel = document.getElementById(
+        "confirm-writer-action-label"
+    );
+
+    const cancelButton = document.getElementById(
+        "cancel-writer-action"
+    );
+
+    const closeButton = document.getElementById(
+        "close-writer-dialog"
+    );
+
+    const actionButtons = document.querySelectorAll(
+        "[data-writer-action]"
+    );
+
+    let submitting = false;
+
+
+    // --------------------------------------------------
+    // Action configurations
+    // --------------------------------------------------
+
+    const actionConfig = {
+
+        deactivate: {
+
+            title: isFarsi
+                ? "غیرفعال‌سازی حساب نویسنده"
+                : "Deactivate Writer Account",
+
+            description: isFarsi
+                ? "آیا از غیرفعال‌سازی این حساب اطمینان دارید؟ دسترسی نویسنده مسدود می‌شود، اما مقالات و سوابق او حفظ خواهند شد."
+                : "Are you sure you want to deactivate this account? The writer will lose access to protected areas, but all articles and account history will be preserved.",
+
+            buttonText: isFarsi
+                ? "غیرفعال‌سازی"
+                : "Deactivate",
+
+            buttonColor: "bg-red-600 hover:bg-red-700",
+
+            iconColor: "bg-red-100 text-red-700",
+
+            icon: "user-x"
+        },
+
+        reactivate: {
+
+            title: isFarsi
+                ? "فعال‌سازی مجدد حساب"
+                : "Reactivate Writer Account",
+
+            description: isFarsi
+                ? "با فعال‌سازی مجدد، دسترسی نویسنده بر اساس نقش‌های اختصاص‌یافته بازیابی می‌شود."
+                : "Reactivating this account will restore access according to the writer's assigned roles.",
+
+            buttonText: isFarsi
+                ? "فعال‌سازی مجدد"
+                : "Reactivate",
+
+            buttonColor: "bg-emerald-600 hover:bg-emerald-700",
+
+            iconColor: "bg-emerald-100 text-emerald-700",
+
+            icon: "user-check"
+        },
+
+        assign_editor: {
+
+            title: isFarsi
+                ? "اختصاص نقش ویراستار"
+                : "Assign Editor Role",
+
+            description: isFarsi
+                ? "آیا از اختصاص نقش ویراستار به این نویسنده اطمینان دارید؟ نقش نویسنده حفظ می‌شود و دسترسی تحریریه برای حساب فعال فراهم خواهد شد."
+                : "Are you sure you want to grant this writer editorial permissions? The existing Writer role will be preserved. Editorial access requires an active account.",
+
+            buttonText: isFarsi
+                ? "اختصاص نقش"
+                : "Assign Role",
+
+            buttonColor: "bg-teal-700 hover:bg-teal-800",
+
+            iconColor: "bg-teal-100 text-teal-700",
+
+            icon: "shield-plus"
+        },
+
+        remove_editor: {
+
+            title: isFarsi
+                ? "حذف نقش ویراستار"
+                : "Remove Editor Role",
+
+            description: isFarsi
+                ? "آیا از حذف نقش ویراستار اطمینان دارید؟ دسترسی تحریریه لغو می‌شود، اما نقش نویسنده و مقالات او حفظ خواهند شد."
+                : "Are you sure you want to remove editorial permissions? The Writer role and all existing articles will be preserved.",
+
+            buttonText: isFarsi
+                ? "حذف نقش"
+                : "Remove Role",
+
+            buttonColor: "bg-amber-600 hover:bg-amber-700",
+
+            iconColor: "bg-amber-100 text-amber-700",
+
+            icon: "shield-minus"
+        }
+    };
+
+
+    // --------------------------------------------------
+    // Open confirmation dialog
+    // --------------------------------------------------
+
+    function openConfirmationDialog(action) {
+
+        if (submitting || dialog.open) {
+            return;
+        }
+
+        if (!Object.hasOwn(actionConfig, action)) {
+            return;
+        }
+
+        const config = actionConfig[action];
+
+        actionInput.value = action;
+
+        title.textContent = config.title;
+
+        description.textContent = config.description;
+
+        confirmLabel.textContent = config.buttonText;
+
+        confirmButton.className = `
+            flex-1 px-4 py-3 rounded-lg
+            text-white text-sm font-semibold
+            disabled:opacity-60
+            disabled:cursor-not-allowed
+            transition-colors
+            ${config.buttonColor}
+        `;
+
+        iconContainer.className = `
+            w-14 h-14 rounded-xl
+            flex items-center justify-center mb-5
+            ${config.iconColor}
+        `;
+
+        const icon = document.createElement("i");
+
+        icon.setAttribute("data-lucide", config.icon);
+
+        icon.className = "w-7 h-7";
+
+        iconContainer.replaceChildren(icon);
+
+        confirmButton.disabled = false;
+
+        dialog.showModal();
+
+        if (window.lucide) {
+            window.lucide.createIcons();
+        }
+    }
+
+
+    // --------------------------------------------------
+    // Close confirmation dialog
+    // --------------------------------------------------
+
+    function closeConfirmationDialog() {
+
+        if (submitting) {
+            return;
+        }
+
+        dialog.close();
+    }
+
+
+    // --------------------------------------------------
+    // Reset dialog state after closing
+    // --------------------------------------------------
+
+    dialog.addEventListener("close", function () {
+
+        if (!submitting) {
+
+            actionInput.value = "";
+
+            confirmButton.disabled = true;
+        }
+    });
+
+
+    // --------------------------------------------------
+    // Register management buttons
+    // --------------------------------------------------
+
+    actionButtons.forEach(function (button) {
+
+        button.addEventListener("click", function () {
+
+            const action = button.dataset.writerAction;
+
+            openConfirmationDialog(action);
+        });
+    });
+
+
+    // --------------------------------------------------
+    // Cancel and close buttons
+    // --------------------------------------------------
+
+    cancelButton.addEventListener(
+        "click",
+        closeConfirmationDialog
+    );
+
+    closeButton.addEventListener(
+        "click",
+        closeConfirmationDialog
+    );
+
+
+    // --------------------------------------------------
+    // Close dialog when clicking outside
+    // --------------------------------------------------
+
+    dialog.addEventListener("click", function (event) {
+
+        if (event.target !== dialog) {
+            return;
+        }
+
+        const bounds = dialog.getBoundingClientRect();
+
+        const outside =
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom;
+
+        if (outside) {
+            closeConfirmationDialog();
+        }
+    });
+
+
+    // --------------------------------------------------
+    // Escape key handling
+    // --------------------------------------------------
+
+    dialog.addEventListener("cancel", function (event) {
+
+        if (submitting) {
+            event.preventDefault();
+        }
+    });
+
+
+    // --------------------------------------------------
+    // Prevent duplicate submissions
+    // --------------------------------------------------
+
+    form.addEventListener("submit", function (event) {
+
+        const action = actionInput.value;
+
+        if (
+            submitting ||
+            !Object.hasOwn(actionConfig, action)
+        ) {
+
+            event.preventDefault();
+
+            return;
+        }
+
+        submitting = true;
+
+        confirmButton.disabled = true;
+
+        cancelButton.disabled = true;
+
+        closeButton.disabled = true;
+
+        confirmLabel.textContent = isFarsi
+            ? "در حال انجام..."
+            : "Processing...";
+
+        form.setAttribute("aria-busy", "true");
+    });
+
+});
+
+</script>
+
+{% endblock %}

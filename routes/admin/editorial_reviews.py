@@ -23,6 +23,11 @@ from models import (
 from models.extensions import db
 
 from services.media_service import media_url
+from services.authorization_service import (
+  require_editorial_permission,
+  get_editorial_denial_reason,
+)
+from utils.sanitization import has_meaningful_content
 
 from . import admin_bp
 
@@ -67,18 +72,6 @@ def validate_language(lang: str) -> None:
 
     if lang not in ("en", "fa"):
         abort(404)
-
-
-def require_editor_permission() -> None:
-    """Only administrators and editors can review articles."""
-
-    role_codes: set[str] = {
-        user_role.role.code
-        for user_role in current_user.user_roles
-    }
-
-    if not role_codes.intersection({"admin", "editor"}):
-        abort(403)
 
 
 def get_translation_for_review(
@@ -133,6 +126,39 @@ def get_available_decisions(status: str) -> list[str]:
         if status in allowed_status:
             available_decisions.append(decision)
     return available_decisions
+
+def get_editorial_denial_message(
+    reason: str,
+    lang: str
+) -> str:
+
+    messages: dict[str, dict[str, str]] = {
+        "inactive_account": {
+            "en": "Your account is inactive.",
+            "fa": "حساب کاربری شما غیرفعال است.",
+        },
+        "unauthorized_role": {
+            "en": "You do not have editorial permission.",
+            "fa": "شما مجوز سردبیری ندارید.",
+        },
+        "own_article": {
+            "en": "You cannot review your own article.",
+            "fa": "شما نمی‌توانید مقاله خودتان را بررسی کنید.",
+        },
+        "published_article": {
+            "en": "Only administrators can change the status of published articles.",
+            "fa": "فقط مدیران می‌توانند وضعیت مقالات منتشرشده را تغییر دهند.",
+        },
+    }
+
+    fallback: dict[str, str] = {
+        "en": "Editorial decision permission denied.",
+        "fa": "شما مجوز ثبت تصمیم سردبیری را ندارید.",
+    }
+
+    return messages.get(reason, fallback).get(
+        lang, fallback["en"]
+    )
 # ---------------------------------------------------------
 # 1. Editorial Reviews Queue
 # ---------------------------------------------------------
@@ -145,7 +171,7 @@ def get_available_decisions(status: str) -> list[str]:
 def editorial_reviews(lang: str):
 
     validate_language(lang)
-    require_editor_permission()
+    require_editorial_permission(current_user)
 
     stmt = (
         select(ArticleTranslation)
@@ -196,13 +222,29 @@ def editorial_review_detail(
 ):
 
     validate_language(lang)
-    require_editor_permission()
+    require_editorial_permission(current_user)
 
     # Load translation with its related article data
     translation: ArticleTranslation = (
         get_translation_for_review(translation_id)
     )
-    available_decisions: list[str] = get_available_decisions(translation.status)
+
+    denial_reason: str | None = get_editorial_denial_reason(
+          current_user,
+          translation
+      )
+
+    available_decisions: list[str] = (
+        get_available_decisions(translation.status)
+        if denial_reason is None
+        else []
+    )
+
+    denial_message: str | None = (
+        get_editorial_denial_message(denial_reason, lang)
+        if denial_reason is not None
+        else None
+    )
 
     # Generate Cloudinary URL for the featured image
     cover_image_url: str | None = media_url(
@@ -214,7 +256,8 @@ def editorial_review_detail(
         lang=lang,
         translation=translation,
         cover_image_url=cover_image_url,
-        available_decisions=available_decisions
+        available_decisions=available_decisions,
+        denial_message=denial_message,
     )
 
 
@@ -234,7 +277,7 @@ def editorial_decision(
 ):
 
     validate_language(lang)
-    require_editor_permission()
+    require_editorial_permission(current_user)
 
     decision: str = request.form.get(
         "decision", ""
@@ -289,7 +332,21 @@ def editorial_decision(
         if translation is None:
             db.session.rollback()
             abort(404)
-        
+
+        denial_reason: str | None = get_editorial_denial_reason(
+            current_user,
+            translation
+        )
+
+        if denial_reason is not None:
+            denial_message: str = get_editorial_denial_message(
+                denial_reason,
+                lang
+            )
+
+            db.session.rollback()
+            abort(403, description=denial_message)
+            
         # Validate the current status against the requested decision
         if translation.status not in ALLOWED_TRANSITIONS[decision]:
 
@@ -309,6 +366,25 @@ def editorial_decision(
                     translation_id=translation_id,
                 )
             )
+        
+        if decision == "approved":
+            body: str = translation.body_html or ""
+
+            if not has_meaningful_content(body):
+                db.session.rollback()
+                flash(
+                   "مقاله‌ای که فاقد محتوای معنادار است، قابل تأیید نیست."
+                   if lang == "fa"
+                   else "An article without meaningful content cannot be approved.",
+                   "error",
+                )
+
+                return redirect(url_for(
+                    "admin.editorial_review_detail",
+                    lang=lang,
+                    translation_id=translation_id,
+                    )
+                )
         # Preserve the previous article status
         old_status: str = translation.status
 

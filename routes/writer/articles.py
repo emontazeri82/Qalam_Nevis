@@ -35,6 +35,8 @@ from services.media_service import (
     media_url,
     release_media,
 )
+from services.authorization_service import require_writer
+
 from utils.sanitization import sanitize_article_html
 
 from . import writer_bp
@@ -136,16 +138,7 @@ def writer_new_article(lang: str):
     if lang not in ("en", "fa"):
         abort(404, description="Unsupported language.")
 
-    role_codes: set[str] = {
-        user_role.role.code
-        for user_role in current_user.user_roles
-    }
-
-    if "writer" not in role_codes and "admin" not in role_codes:
-        abort(
-            403,
-            description="You do not have permission to access this page.",
-        )
+    require_writer(current_user)
 
     form = ArticleForm(lang=lang)
     categories = populate_category_choices(form, lang)
@@ -341,6 +334,8 @@ def writer_edit_article(
             404,
             description="Unsupported language.",
         )
+
+    require_writer(current_user)
 
     article: Article | None = db.session.get(
         Article,

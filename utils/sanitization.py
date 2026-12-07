@@ -1,5 +1,6 @@
 import nh3
 import re
+import unicodedata
 from html.parser import HTMLParser
 
 COLOR_PATTERN = re.compile(
@@ -181,3 +182,28 @@ class ColorHTMLParser(HTMLParser):
 
     def get_html(self) -> str:
         return "".join(self.result)
+    
+class TextHTMLParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+
+    def handle_data(self, data: str) -> None:
+        
+        self.parts.append(data)
+    def get_text(self) -> str:
+        return "".join(self.parts)
+def extract_plain_text(body: str) -> str:
+    parser = TextHTMLParser()
+    parser.feed(body)
+    parser.close()
+    return parser.get_text()
+
+def has_meaningful_content(body: str) -> bool:
+    sanitize_body: str = sanitize_article_html(body)
+    plain_text: str = extract_plain_text(sanitize_body)
+    return any(
+        not character.isspace()
+        and not unicodedata.category(character).startswith("C")
+        for character in plain_text
+    )

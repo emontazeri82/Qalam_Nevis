@@ -1,0 +1,1275 @@
+
+{% extends "admin/base.html" %}
+
+{% block title %}
+    {{ "مدیریت نویسندگان" if lang == "fa" else "Manage Writers" }} | Qalam Nevis
+{% endblock %}
+
+{% block content %}
+
+{% set fa = lang == "fa" %}
+
+{% set writers = writers | default([]) %}
+{% set statistics = statistics | default({}) %}
+{% set search = search | default("") %}
+{% set selected_status = selected_status | default("") %}
+{% set selected_role = selected_role | default("") %}
+{% set sort = sort | default("newest") %}
+{% set pagination = pagination | default(none) %}
+{% set dashboard_endpoint = request.endpoint %}
+
+{% macro page_url(number) %}
+    {{ url_for(
+        dashboard_endpoint,
+        lang=lang,
+        search=search,
+        status=selected_status,
+        role=selected_role,
+        sort=sort,
+        page=number
+    ) }}
+{% endmacro %}
+
+<div class="space-y-8">
+
+    <!-- ============================================ -->
+    <!-- PAGE HEADER                                  -->
+    <!-- ============================================ -->
+
+    <section class="relative overflow-hidden rounded-2xl
+                    bg-gradient-to-br from-slate-900
+                    via-teal-950 to-teal-800
+                    p-6 text-white shadow-lg sm:p-9">
+
+        <div class="pointer-events-none absolute
+                    -top-20 -right-20 h-64 w-64
+                    rounded-full bg-teal-400/10 blur-3xl">
+        </div>
+
+        <div class="relative flex flex-col gap-6
+                    sm:flex-row sm:items-center
+                    sm:justify-between">
+
+            <div>
+
+                <div class="mb-4 inline-flex items-center
+                            gap-2 rounded-full border
+                            border-teal-400/20
+                            bg-teal-400/10 px-3 py-1.5
+                            text-xs font-medium text-teal-200">
+
+                    <i data-lucide="shield-check"
+                       class="h-4 w-4"></i>
+
+                    {{ "مدیریت کاربران" if fa else "User Management" }}
+
+                </div>
+
+                <h1 class="text-3xl font-bold tracking-tight
+                           sm:text-4xl">
+
+                    {{ "مدیریت نویسندگان" if fa else "Manage Writers" }}
+
+                </h1>
+
+                <p class="mt-3 max-w-2xl text-sm leading-7
+                          text-teal-100/80 sm:text-base">
+
+                    {{
+                        "حساب‌های نویسندگان، وضعیت فعالیت، دسترسی‌های سردبیری و مشارکت‌های آنان را مدیریت کنید."
+                        if fa else
+                        "Manage writer accounts, account status, editorial privileges, and contributions across Qalam Nevis."
+                    }}
+
+                </p>
+
+            </div>
+
+            <div class="hidden h-24 w-24 shrink-0
+                        items-center justify-center
+                        rounded-2xl border border-white/10
+                        bg-white/10 sm:flex">
+
+                <i data-lucide="users"
+                   class="h-12 w-12 text-teal-200"></i>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ============================================ -->
+    <!-- STATISTICS CARDS                             -->
+    <!-- ============================================ -->
+
+    {% set statistic_cards = [
+        {
+            "key": "total",
+            "label": "کل نویسندگان" if fa else "Total Writers",
+            "description": "تمام حساب‌های نویسندگی" if fa else "All writer accounts",
+            "icon": "users",
+            "icon_class": "bg-teal-50 text-teal-700"
+        },
+        {
+            "key": "active",
+            "label": "نویسندگان فعال" if fa else "Active Writers",
+            "description": "حساب‌های دارای دسترسی" if fa else "Accounts with access",
+            "icon": "user-check",
+            "icon_class": "bg-emerald-50 text-emerald-700"
+        },
+        {
+            "key": "inactive",
+            "label": "نویسندگان غیرفعال" if fa else "Inactive Writers",
+            "description": "حساب‌های غیرفعال‌شده" if fa else "Deactivated accounts",
+            "icon": "user-x",
+            "icon_class": "bg-rose-50 text-rose-700"
+        },
+        {
+            "key": "editors",
+            "label": "سردبیران" if fa else "Editors",
+            "description": "نویسندگان دارای نقش سردبیر" if fa else "Writers with the Editor role",
+            "icon": "shield-check",
+            "icon_class": "bg-indigo-50 text-indigo-700"
+        }
+    ] %}
+
+    <section class="grid grid-cols-1 gap-4
+                    sm:grid-cols-2 xl:grid-cols-4">
+
+        {% for card in statistic_cards %}
+
+            <div class="rounded-2xl border border-slate-200
+                        bg-white p-5 shadow-sm transition
+                        hover:shadow-md">
+
+                <div class="flex items-start justify-between
+                            gap-3">
+
+                    <div>
+
+                        <p class="text-sm font-medium
+                                  text-slate-500">
+
+                            {{ card.label }}
+
+                        </p>
+
+                        <p class="mt-3 text-3xl font-bold
+                                  tracking-tight text-slate-900
+                                  tabular-nums">
+
+                            {{ statistics.get(card.key, "—") }}
+
+                        </p>
+
+                    </div>
+
+                    <div class="flex h-12 w-12 shrink-0
+                                items-center justify-center
+                                rounded-xl {{ card.icon_class }}">
+
+                        <i data-lucide="{{ card.icon }}"
+                           class="h-6 w-6"></i>
+
+                    </div>
+
+                </div>
+
+                <p class="mt-4 text-xs leading-5 text-slate-500">
+
+                    {{ card.description }}
+
+                </p>
+
+            </div>
+
+        {% endfor %}
+
+    </section>
+
+
+    <!-- ============================================ -->
+    <!-- WRITER DIRECTORY                             -->
+    <!-- ============================================ -->
+
+    <section class="overflow-hidden rounded-2xl
+                    border border-slate-200
+                    bg-white shadow-sm">
+
+        <!-- Directory Header -->
+
+        <div class="border-b border-slate-200 p-5 sm:p-6">
+
+            <div class="flex items-center gap-3">
+
+                <div class="flex h-11 w-11 items-center
+                            justify-center rounded-xl
+                            bg-teal-50 text-teal-700">
+
+                    <i data-lucide="contact-round"
+                       class="h-5 w-5"></i>
+
+                </div>
+
+                <div>
+
+                    <h2 class="text-lg font-semibold
+                               text-slate-900">
+
+                        {{ "فهرست نویسندگان" if fa else "Writer Directory" }}
+
+                    </h2>
+
+                    <p class="mt-1 text-sm text-slate-500">
+
+                        {{
+                            "جستجو و مدیریت حساب‌های نویسندگان"
+                            if fa else
+                            "Search, filter, and manage writer accounts."
+                        }}
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ======================================== -->
+        <!-- SEARCH AND FILTERS                       -->
+        <!-- ======================================== -->
+
+        <div class="border-b border-slate-200
+                    bg-slate-50/70 p-5 sm:p-6">
+
+            <form method="GET"
+                  action="{{ url_for(dashboard_endpoint, lang=lang) }}"
+                  class="space-y-4">
+
+                <div class="grid grid-cols-1 gap-4
+                            md:grid-cols-2 xl:grid-cols-12">
+
+                    <!-- Search -->
+
+                    <div class="md:col-span-2 xl:col-span-5">
+
+                        <label for="search"
+                               class="mb-2 block text-sm
+                                      font-medium text-slate-700">
+
+                            {{ "جستجو" if fa else "Search" }}
+
+                        </label>
+
+                        <div class="relative">
+
+                            <i data-lucide="search"
+                               class="pointer-events-none absolute
+                                      top-1/2 h-5 w-5
+                                      -translate-y-1/2
+                                      text-slate-400
+                                      {{ 'right-3' if fa else 'left-3' }}">
+                            </i>
+
+                            <input
+                                type="search"
+                                id="search"
+                                name="search"
+                                value="{{ search }}"
+                                maxlength="200"
+                                placeholder="{{ 'نام، نام کاربری یا ایمیل' if fa else 'Name, username, or email...' }}"
+                                class="w-full rounded-xl border
+                                       border-slate-300 bg-white
+                                       py-2.5 text-sm text-slate-800
+                                       outline-none transition
+                                       focus:border-teal-500
+                                       focus:ring-2 focus:ring-teal-500/20
+                                       {{ 'pr-10 pl-3' if fa else 'pl-10 pr-3' }}"
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- Account Status Filter -->
+
+                    <div class="xl:col-span-2">
+
+                        <label for="status"
+                               class="mb-2 block text-sm
+                                      font-medium text-slate-700">
+
+                            {{ "وضعیت حساب" if fa else "Account Status" }}
+
+                        </label>
+
+                        <select
+                            id="status"
+                            name="status"
+                            class="w-full rounded-xl border
+                                   border-slate-300 bg-white
+                                   px-3 py-2.5 text-sm
+                                   text-slate-700 outline-none
+                                   focus:border-teal-500
+                                   focus:ring-2 focus:ring-teal-500/20"
+                        >
+
+                            <option value=""
+                                {% if not selected_status %}selected{% endif %}>
+
+                                {{ "همه وضعیت‌ها" if fa else "All statuses" }}
+
+                            </option>
+
+                            <option value="active"
+                                {% if selected_status == "active" %}selected{% endif %}>
+
+                                {{ "فعال" if fa else "Active" }}
+
+                            </option>
+
+                            <option value="inactive"
+                                {% if selected_status == "inactive" %}selected{% endif %}>
+
+                                {{ "غیرفعال" if fa else "Inactive" }}
+
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- Role Filter -->
+
+                    <div class="xl:col-span-2">
+
+                        <label for="role"
+                               class="mb-2 block text-sm
+                                      font-medium text-slate-700">
+
+                            {{ "نقش کاربری" if fa else "Role" }}
+
+                        </label>
+
+                        <select
+                            id="role"
+                            name="role"
+                            class="w-full rounded-xl border
+                                   border-slate-300 bg-white
+                                   px-3 py-2.5 text-sm
+                                   text-slate-700 outline-none
+                                   focus:border-teal-500
+                                   focus:ring-2 focus:ring-teal-500/20"
+                        >
+
+                            <option value=""
+                                {% if not selected_role %}selected{% endif %}>
+
+                                {{ "همه نقش‌ها" if fa else "All roles" }}
+
+                            </option>
+
+                            <option value="writer"
+                                {% if selected_role == "writer" %}selected{% endif %}>
+
+                                {{ "فقط نویسنده" if fa else "Writer only" }}
+
+                            </option>
+
+                            <option value="editor"
+                                {% if selected_role == "editor" %}selected{% endif %}>
+
+                                {{ "نویسنده و سردبیر" if fa else "Writer & Editor" }}
+
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- Sorting -->
+
+                    <div class="md:col-span-2 xl:col-span-3">
+
+                        <label for="sort"
+                               class="mb-2 block text-sm
+                                      font-medium text-slate-700">
+
+                            {{ "مرتب‌سازی" if fa else "Sort By" }}
+
+                        </label>
+
+                        {% set sort_options = [
+                            ("newest", "جدیدترین عضویت" if fa else "Newest registration"),
+                            ("oldest", "قدیمی‌ترین عضویت" if fa else "Oldest registration"),
+                            ("name_asc", "نام صعودی" if fa else "Name A–Z"),
+                            ("name_desc", "نام نزولی" if fa else "Name Z–A"),
+                            ("last_login", "آخرین ورود" if fa else "Last login")
+                        ] %}
+
+                        <select
+                            id="sort"
+                            name="sort"
+                            class="w-full rounded-xl border
+                                   border-slate-300 bg-white
+                                   px-3 py-2.5 text-sm
+                                   text-slate-700 outline-none
+                                   focus:border-teal-500
+                                   focus:ring-2 focus:ring-teal-500/20"
+                        >
+
+                            {% for value, label in sort_options %}
+
+                                <option value="{{ value }}"
+                                    {% if sort == value %}selected{% endif %}>
+
+                                    {{ label }}
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Filter Buttons -->
+
+                <div class="flex flex-wrap items-center gap-3">
+
+                    <button
+                        type="submit"
+                        class="inline-flex items-center
+                               justify-center gap-2
+                               rounded-xl bg-teal-700
+                               px-5 py-2.5 text-sm
+                               font-semibold text-white
+                               transition hover:bg-teal-800
+                               focus:ring-2 focus:ring-teal-500
+                               focus:ring-offset-2"
+                    >
+
+                        <i data-lucide="list-filter"
+                           class="h-4 w-4"></i>
+
+                        {{ "اعمال فیلترها" if fa else "Apply Filters" }}
+
+                    </button>
+
+                    <a
+                        href="{{ url_for(dashboard_endpoint, lang=lang) }}"
+                        class="inline-flex items-center gap-2
+                               rounded-xl border border-slate-300
+                               bg-white px-5 py-2.5 text-sm
+                               font-medium text-slate-600
+                               transition hover:bg-slate-100"
+                    >
+
+                        <i data-lucide="rotate-ccw"
+                           class="h-4 w-4"></i>
+
+                        {{ "بازنشانی" if fa else "Reset" }}
+
+                    </a>
+
+                </div>
+
+            </form>
+
+        </div>
+
+
+        <!-- ======================================== -->
+        <!-- RESULTS SUMMARY                          -->
+        <!-- ======================================== -->
+
+        <div class="flex flex-wrap items-center
+                    justify-between gap-3
+                    border-b border-slate-200
+                    px-5 py-4 sm:px-6">
+
+            <div class="flex items-center gap-2">
+
+                <i data-lucide="users"
+                   class="h-4 w-4 text-slate-400"></i>
+
+                <p class="text-sm text-slate-600">
+
+                    <span class="font-semibold text-slate-900">
+
+                        {{ pagination.total if pagination else writers | length }}
+
+                    </span>
+
+                    {{ "نویسنده یافت شد" if fa else "writers found" }}
+
+                </p>
+
+            </div>
+
+            {% if search or selected_status or selected_role %}
+
+                <div class="inline-flex items-center gap-2
+                            rounded-full bg-teal-50
+                            px-3 py-1.5 text-xs
+                            font-medium text-teal-700">
+
+                    <i data-lucide="filter"
+                       class="h-3.5 w-3.5"></i>
+
+                    {{ "فیلتر فعال" if fa else "Filters applied" }}
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+
+        <!-- ======================================== -->
+        <!-- WRITERS TABLE                            -->
+        <!-- ======================================== -->
+
+        {% if writers %}
+
+            <div class="overflow-x-auto">
+
+                <table class="w-full min-w-[950px]
+                              border-collapse text-sm
+                              {{ 'text-right' if fa else 'text-left' }}">
+
+                    <thead class="border-b border-slate-200
+                                  bg-slate-50">
+
+                        <tr class="text-xs font-semibold
+                                   text-slate-500">
+
+                            <th scope="col" class="px-6 py-4">
+
+                                {{ "نویسنده" if fa else "Writer" }}
+
+                            </th>
+
+                            <th scope="col" class="px-5 py-4">
+
+                                {{ "وضعیت" if fa else "Status" }}
+
+                            </th>
+
+                            <th scope="col" class="px-5 py-4">
+
+                                {{ "نقش‌ها" if fa else "Roles" }}
+
+                            </th>
+
+                            <th scope="col" class="px-5 py-4">
+
+                                {{ "تاریخ عضویت" if fa else "Joined" }}
+
+                            </th>
+
+                            <th scope="col" class="px-5 py-4">
+
+                                {{ "آخرین ورود" if fa else "Last Login" }}
+
+                            </th>
+
+                            <th scope="col"
+                                class="px-6 py-4 text-center">
+
+                                {{ "عملیات" if fa else "Actions" }}
+
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody class="divide-y divide-slate-100">
+
+                        {% for writer in writers %}
+
+                            {% set role_codes = writer.user_roles
+                                | map(attribute="role.code")
+                                | list
+                            %}
+
+                            <tr class="transition
+                                       hover:bg-slate-50/80">
+
+                                <!-- Writer Information -->
+
+                                <td class="px-6 py-5">
+
+                                    <div class="flex items-center gap-3">
+
+                                        <div class="flex h-11 w-11
+                                                    shrink-0 items-center
+                                                    justify-center
+                                                    rounded-full
+                                                    bg-teal-100
+                                                    font-semibold
+                                                    text-teal-800">
+
+                                            {{ (writer.display_name or writer.username)[:1] | upper }}
+
+                                        </div>
+
+                                        <div class="min-w-0">
+
+                                            <p class="font-semibold
+                                                      text-slate-900">
+
+                                                {{ writer.display_name or writer.username }}
+
+                                            </p>
+
+                                            <p class="mt-0.5 text-xs
+                                                      text-slate-500"
+                                               dir="ltr">
+
+                                                @{{ writer.username }}
+
+                                            </p>
+
+                                            <p class="mt-1 break-all
+                                                      text-xs
+                                                      text-slate-400"
+                                               dir="ltr">
+
+                                                {{ writer.email }}
+
+                                            </p>
+
+                                        </div>
+
+                                    </div>
+
+                                </td>
+
+
+                                <!-- Account Status -->
+
+                                <td class="whitespace-nowrap px-5 py-5">
+
+                                    {% if writer.is_active %}
+
+                                        <span class="inline-flex
+                                                     items-center gap-1.5
+                                                     rounded-full
+                                                     bg-emerald-50
+                                                     px-3 py-1.5 text-xs
+                                                     font-medium
+                                                     text-emerald-700">
+
+                                            <span class="h-2 w-2
+                                                         rounded-full
+                                                         bg-emerald-500">
+                                            </span>
+
+                                            {{ "فعال" if fa else "Active" }}
+
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="inline-flex
+                                                     items-center gap-1.5
+                                                     rounded-full
+                                                     bg-rose-50
+                                                     px-3 py-1.5 text-xs
+                                                     font-medium
+                                                     text-rose-700">
+
+                                            <span class="h-2 w-2
+                                                         rounded-full
+                                                         bg-rose-500">
+                                            </span>
+
+                                            {{ "غیرفعال" if fa else "Inactive" }}
+
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+
+                                <!-- Writer Roles -->
+
+                                <td class="px-5 py-5">
+
+                                    <div class="flex flex-wrap gap-1.5">
+
+                                        {% if "writer" in role_codes %}
+
+                                            <span class="inline-flex
+                                                         items-center gap-1
+                                                         rounded-md
+                                                         bg-slate-100
+                                                         px-2.5 py-1.5
+                                                         text-xs font-medium
+                                                         text-slate-700">
+
+                                                <i data-lucide="pen-line"
+                                                   class="h-3.5 w-3.5"></i>
+
+                                                {{ "نویسنده" if fa else "Writer" }}
+
+                                            </span>
+
+                                        {% endif %}
+
+                                        {% if "editor" in role_codes %}
+
+                                            <span class="inline-flex
+                                                         items-center gap-1
+                                                         rounded-md
+                                                         bg-indigo-50
+                                                         px-2.5 py-1.5
+                                                         text-xs font-medium
+                                                         text-indigo-700">
+
+                                                <i data-lucide="shield-check"
+                                                   class="h-3.5 w-3.5"></i>
+
+                                                {{ "سردبیر" if fa else "Editor" }}
+
+                                            </span>
+
+                                        {% endif %}
+
+                                    </div>
+
+                                </td>
+
+
+                                <!-- Registration Date -->
+
+                                <td class="whitespace-nowrap
+                                           px-5 py-5 text-slate-600">
+
+                                    {% if writer.created_at %}
+
+                                        <span dir="ltr">
+
+                                            {{ writer.created_at.strftime("%Y-%m-%d") }}
+
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="text-slate-400">—</span>
+
+                                    {% endif %}
+
+                                </td>
+
+
+                                <!-- Last Login -->
+
+                                <td class="whitespace-nowrap
+                                           px-5 py-5 text-slate-600">
+
+                                    {% if writer.last_login_at %}
+
+                                        <p dir="ltr">
+
+                                            {{ writer.last_login_at.strftime("%Y-%m-%d") }}
+
+                                        </p>
+
+                                        <p class="mt-1 text-xs
+                                                  text-slate-400"
+                                           dir="ltr">
+
+                                            {{ writer.last_login_at.strftime("%H:%M %Z") }}
+
+                                        </p>
+
+                                    {% else %}
+
+                                        <span class="text-xs text-slate-400">
+
+                                            {{ "هنوز وارد نشده" if fa else "Never logged in" }}
+
+                                        </span>
+
+                                    {% endif %}
+
+                                </td>
+
+
+                                <!-- Manage Writer -->
+
+                                <td class="px-6 py-5 text-center">
+
+                                    {% if writer_detail_endpoint is defined
+                                          and writer_detail_endpoint %}
+
+                                        <a
+                                            href="{{ url_for(
+                                                writer_detail_endpoint,
+                                                lang=lang,
+                                                writer_id=writer.id
+                                            ) }}"
+                                            class="inline-flex items-center
+                                                   gap-2 rounded-lg border
+                                                   border-teal-200
+                                                   bg-teal-50 px-3.5 py-2
+                                                   text-xs font-semibold
+                                                   text-teal-700 transition
+                                                   hover:bg-teal-100"
+                                        >
+
+                                            <i data-lucide="settings-2"
+                                               class="h-4 w-4"></i>
+
+                                            {{ "مدیریت" if fa else "Manage" }}
+
+                                        </a>
+
+                                    {% else %}
+
+                                        <button
+                                            type="button"
+                                            disabled
+                                            title="{{ 'به‌زودی' if fa else 'Coming soon' }}"
+                                            class="inline-flex cursor-not-allowed
+                                                   items-center gap-2
+                                                   rounded-lg border
+                                                   border-slate-200
+                                                   bg-slate-50 px-3.5 py-2
+                                                   text-xs font-medium
+                                                   text-slate-400"
+                                        >
+
+                                            <i data-lucide="settings-2"
+                                               class="h-4 w-4"></i>
+
+                                            {{ "مدیریت" if fa else "Manage" }}
+
+                                        </button>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+        {% else %}
+
+
+            <!-- ==================================== -->
+            <!-- EMPTY STATE                          -->
+            <!-- ==================================== -->
+
+            <div class="flex flex-col items-center
+                        justify-center px-6 py-20 text-center">
+
+                <div class="mb-5 flex h-20 w-20
+                            items-center justify-center
+                            rounded-2xl bg-slate-100">
+
+                    <i data-lucide="users"
+                       class="h-9 w-9 text-slate-400"></i>
+
+                </div>
+
+                <h3 class="text-lg font-semibold text-slate-800">
+
+                    {{ "نویسنده‌ای یافت نشد" if fa else "No Writers Found" }}
+
+                </h3>
+
+                <p class="mt-2 max-w-md text-sm
+                          leading-6 text-slate-500">
+
+                    {% if search or selected_status or selected_role %}
+
+                        {{
+                            "هیچ نویسنده‌ای با معیارهای جستجو و فیلترهای شما مطابقت ندارد."
+                            if fa else
+                            "No writers match your current search or filter criteria. Try adjusting your filters."
+                        }}
+
+                    {% else %}
+
+                        {{
+                            "در حال حاضر هیچ نویسنده‌ای برای نمایش وجود ندارد."
+                            if fa else
+                            "There are currently no writer accounts to display."
+                        }}
+
+                    {% endif %}
+
+                </p>
+
+                {% if search or selected_status or selected_role %}
+
+                    <a
+                        href="{{ url_for(dashboard_endpoint, lang=lang) }}"
+                        class="mt-6 inline-flex items-center
+                               gap-2 rounded-xl border
+                               border-slate-300 bg-white
+                               px-4 py-2.5 text-sm
+                               font-medium text-slate-700
+                               transition hover:bg-slate-50"
+                    >
+
+                        <i data-lucide="rotate-ccw"
+                           class="h-4 w-4"></i>
+
+                        {{ "پاک کردن فیلترها" if fa else "Clear Filters" }}
+
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+
+        <!-- ======================================== -->
+        <!-- PAGINATION                               -->
+        <!-- ======================================== -->
+
+        {% if pagination and pagination.total > 0 %}
+
+            <div class="flex flex-col gap-4
+                        border-t border-slate-200
+                        px-5 py-5 sm:flex-row
+                        sm:items-center sm:justify-between
+                        sm:px-6">
+
+                <p class="text-sm text-slate-500">
+
+                    {{ "نمایش" if fa else "Showing" }}
+
+                    <span class="font-semibold text-slate-800">
+
+                        {{ pagination.first }}
+
+                    </span>
+
+                    {{ "تا" if fa else "to" }}
+
+                    <span class="font-semibold text-slate-800">
+
+                        {{ pagination.last }}
+
+                    </span>
+
+                    {{ "از" if fa else "of" }}
+
+                    <span class="font-semibold text-slate-800">
+
+                        {{ pagination.total }}
+
+                    </span>
+
+                    {{ "نویسنده" if fa else "writers" }}
+
+                </p>
+
+                {% if pagination.pages > 1 %}
+
+                    <nav
+                        aria-label="{{ 'صفحه‌بندی' if fa else 'Pagination' }}"
+                        class="flex flex-wrap items-center gap-1.5"
+                    >
+
+                        <!-- Previous Page -->
+
+                        {% if pagination.has_prev %}
+
+                            <a
+                                href="{{ page_url(pagination.prev_num) }}"
+                                aria-label="{{ 'صفحه قبل' if fa else 'Previous page' }}"
+                                class="flex h-9 w-9 items-center
+                                       justify-center rounded-lg
+                                       border border-slate-200
+                                       text-slate-600
+                                       hover:bg-slate-100"
+                            >
+
+                                <i data-lucide="{{ 'chevron-right' if fa else 'chevron-left' }}"
+                                   class="h-4 w-4"></i>
+
+                            </a>
+
+                        {% else %}
+
+                            <span class="flex h-9 w-9 items-center
+                                         justify-center rounded-lg
+                                         border border-slate-100
+                                         text-slate-300">
+
+                                <i data-lucide="{{ 'chevron-right' if fa else 'chevron-left' }}"
+                                   class="h-4 w-4"></i>
+
+                            </span>
+
+                        {% endif %}
+
+
+                        <!-- Page Numbers -->
+
+                        {% for number in pagination.iter_pages(
+                            left_edge=1,
+                            left_current=2,
+                            right_current=2,
+                            right_edge=1
+                        ) %}
+
+                            {% if number is none %}
+
+                                <span class="px-2 text-slate-400">
+
+                                    …
+
+                                </span>
+
+                            {% elif number == pagination.page %}
+
+                                <span
+                                    aria-current="page"
+                                    class="flex h-9 min-w-[36px]
+                                           items-center justify-center
+                                           rounded-lg bg-teal-700
+                                           px-2 text-sm font-semibold
+                                           text-white"
+                                >
+
+                                    {{ number }}
+
+                                </span>
+
+                            {% else %}
+
+                                <a
+                                    href="{{ page_url(number) }}"
+                                    class="flex h-9 min-w-[36px]
+                                           items-center justify-center
+                                           rounded-lg border
+                                           border-slate-200
+                                           px-2 text-sm
+                                           font-medium text-slate-600
+                                           hover:bg-slate-100"
+                                >
+
+                                    {{ number }}
+
+                                </a>
+
+                            {% endif %}
+
+                        {% endfor %}
+
+
+                        <!-- Next Page -->
+
+                        {% if pagination.has_next %}
+
+                            <a
+                                href="{{ page_url(pagination.next_num) }}"
+                                aria-label="{{ 'صفحه بعد' if fa else 'Next page' }}"
+                                class="flex h-9 w-9 items-center
+                                       justify-center rounded-lg
+                                       border border-slate-200
+                                       text-slate-600
+                                       hover:bg-slate-100"
+                            >
+
+                                <i data-lucide="{{ 'chevron-left' if fa else 'chevron-right' }}"
+                                   class="h-4 w-4"></i>
+
+                            </a>
+
+                        {% else %}
+
+                            <span class="flex h-9 w-9 items-center
+                                         justify-center rounded-lg
+                                         border border-slate-100
+                                         text-slate-300">
+
+                                <i data-lucide="{{ 'chevron-left' if fa else 'chevron-right' }}"
+                                   class="h-4 w-4"></i>
+
+                            </span>
+
+                        {% endif %}
+
+                    </nav>
+
+                {% endif %}
+
+            </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- ============================================ -->
+    <!-- ACCOUNT MANAGEMENT GUIDELINES                -->
+    <!-- ============================================ -->
+
+    <section class="rounded-2xl border border-slate-200
+                    bg-white p-6 shadow-sm">
+
+        <div class="mb-5 flex items-center gap-3">
+
+            <div class="flex h-11 w-11 items-center
+                        justify-center rounded-xl
+                        bg-teal-50 text-teal-700">
+
+                <i data-lucide="shield-check"
+                   class="h-6 w-6"></i>
+
+            </div>
+
+            <div>
+
+                <h2 class="font-semibold text-slate-900">
+
+                    {{ "راهنمای مدیریت حساب‌ها" if fa else "Account Management Guidelines" }}
+
+                </h2>
+
+                <p class="mt-1 text-sm text-slate-500">
+
+                    {{
+                        "مدیریت مسئولانه حساب‌ها و دسترسی‌ها"
+                        if fa else
+                        "Responsible management of accounts and permissions."
+                    }}
+
+                </p>
+
+            </div>
+
+        </div>
+
+        {% set guidelines = [
+            {
+                "icon": "user-x",
+                "title": "غیرفعال کردن حساب" if fa else "Deactivate Account",
+                "description":
+                    "دسترسی نویسنده را متوقف می‌کند، بدون حذف مقالات و سوابق او."
+                    if fa else
+                    "Restricts account access without deleting existing articles or editorial history."
+            },
+            {
+                "icon": "user-check",
+                "title": "فعال‌سازی مجدد" if fa else "Reactivate Account",
+                "description":
+                    "دسترسی حساب نویسنده را بر اساس نقش‌های موجود بازیابی می‌کند."
+                    if fa else
+                    "Restores account access according to the writer's existing roles."
+            },
+            {
+                "icon": "shield-plus",
+                "title": "اعطای نقش سردبیر" if fa else "Assign Editor Role",
+                "description":
+                    "دسترسی سردبیری را بدون حذف نقش نویسنده فراهم می‌کند."
+                    if fa else
+                    "Grants editorial privileges while preserving the existing Writer role."
+            },
+            {
+                "icon": "shield-minus",
+                "title": "حذف نقش سردبیر" if fa else "Remove Editor Role",
+                "description":
+                    "دسترسی سردبیری را حذف می‌کند، بدون حذف نقش نویسنده."
+                    if fa else
+                    "Revokes editorial privileges while preserving the Writer role."
+            }
+        ] %}
+
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+
+            {% for guideline in guidelines %}
+
+                <div class="flex items-start gap-3
+                            rounded-xl border border-slate-100
+                            bg-slate-50/70 p-4">
+
+                    <div class="flex h-9 w-9 shrink-0
+                                items-center justify-center
+                                rounded-lg bg-white
+                                text-teal-700 shadow-sm">
+
+                        <i data-lucide="{{ guideline.icon }}"
+                           class="h-5 w-5"></i>
+
+                    </div>
+
+                    <div>
+
+                        <h3 class="text-sm font-semibold
+                                   text-slate-800">
+
+                            {{ guideline.title }}
+
+                        </h3>
+
+                        <p class="mt-1 text-xs leading-6
+                                  text-slate-500">
+
+                            {{ guideline.description }}
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="mt-5 flex items-start gap-3
+                    rounded-xl border border-amber-200
+                    bg-amber-50 p-4">
+
+            <i data-lucide="info"
+               class="mt-0.5 h-5 w-5 shrink-0
+                      text-amber-600"></i>
+
+            <p class="text-sm leading-6 text-amber-800">
+
+                {{
+                    "تغییر وضعیت حساب و نقش‌های کاربری باید فقط توسط مدیران مجاز و پس از تأیید انجام شود."
+                    if fa else
+                    "Account status and role changes must only be performed by authorized administrators and require confirmation."
+                }}
+
+            </p>
+
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}

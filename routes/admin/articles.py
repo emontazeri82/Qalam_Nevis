@@ -7,6 +7,8 @@ from sqlalchemy.orm import selectinload
 from models import Article, ArticleTranslation, Category, User
 from models.extensions import db
 
+from services.authorization_service import require_editorial_permission
+
 from . import admin_bp
 
 
@@ -17,11 +19,6 @@ from . import admin_bp
 SUPPORTED_LANGUAGES: frozenset[str] = frozenset({
     "en",
     "fa",
-})
-
-ALLOWED_ROLES: frozenset[str] = frozenset({
-    "admin",
-    "editor",
 })
 
 STATUS_GROUPS: dict[str, tuple[str, ...]] = {
@@ -68,20 +65,6 @@ def validate_language(lang: str) -> None:
 
     if lang not in SUPPORTED_LANGUAGES:
         abort(404)
-
-
-def require_article_permission() -> None:
-    """
-    Allow administrators and editors to access article management.
-    """
-
-    role_codes: set[str] = {
-        user_role.role.code
-        for user_role in current_user.user_roles
-    }
-
-    if not role_codes.intersection(ALLOWED_ROLES):
-        abort(403)
 
 
 # ============================================================
@@ -506,7 +489,7 @@ def all_articles(lang: str):
     # --------------------------------------------------------
 
     validate_language(lang)
-    require_article_permission()
+    require_editorial_permission(current_user)
 
     # --------------------------------------------------------
     # 2. Retrieve request parameters

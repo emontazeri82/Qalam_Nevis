@@ -11,7 +11,7 @@ from flask.typing import ResponseReturnValue
 
 from models import User
 
-from models.extensions import db, migrate, login_manager, csrf, cache
+from models.extensions import db, migrate, login_manager, csrf, cache, limiter
 
 
 from routes.auth import auth_bp
@@ -32,9 +32,15 @@ app: Flask = Flask(__name__)
 
 # Application configuration
 
-app.config["CACHE_TYPE"] = "SimpleCache"
+# Cache configuration
+
+app.config["CACHE_TYPE"] = "RedisCache"
+app.config["CACHE_REDIS_URL"] = os.environ["CACHE_REDIS_URL"]
 app.config["CACHE_DEFAULT_TIMEOUT"] = 60
-app.config["CACHE_THRESHOLD"] = 1000
+
+# Rate limiting configuration
+
+app.config["RATELIMIT_STORAGE_URI"] = os.environ["RATELIMIT_STORAGE_URI"]
 
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024
 app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
@@ -53,7 +59,7 @@ migrate.init_app(app, db)
 login_manager.init_app(app)
 csrf.init_app(app)
 cache.init_app(app)
-
+limiter.init_app(app)
 
 # Register blueprints
 
@@ -75,8 +81,12 @@ def load_user(user_id: str) -> User | None:
     except (ValueError, TypeError):
         return None
 
-    return db.session.get(User, user_uuid)
+    user: User | None = db.session.get(User, user_uuid)
 
+    if user is None or not user.is_active:
+        return None
+
+    return user
 
 @login_manager.unauthorized_handler
 def unauthorized() -> ResponseReturnValue:
@@ -98,6 +108,7 @@ def index() -> ResponseReturnValue:
 
 
 @app.route("/<lang>/")
+@cache.cached(timeout=60)
 def home(lang: str) -> ResponseReturnValue:
 
     if lang not in ("en", "fa"):

@@ -8,6 +8,8 @@ from sqlalchemy.orm import selectinload
 from models.extensions import db
 from models import Article, ArticleTranslation
 
+from services.authorization_service import require_writer, has_role
+
 dashboard_bp = Blueprint("dashboard", __name__)
 
 
@@ -18,13 +20,9 @@ def writer_dashboard(lang: str):
     if lang not in ("en", "fa"):
         abort(404)
 
-    role_codes: set[str] = {
-        user_role.role.code
-        for user_role in current_user.user_roles
-    }
+    require_writer(current_user)
 
-    if "writer" not in role_codes and "admin" not in role_codes:
-        abort(403)
+    is_editor: bool = has_role(current_user, "editor")
 
     stmt = (
         select(ArticleTranslation)
@@ -53,4 +51,5 @@ def writer_dashboard(lang: str):
         lang=lang,
         articles=articles,
         writer=current_user,
+        is_editor=is_editor,
     )

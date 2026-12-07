@@ -7,7 +7,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>
-        {% block title %}Qalam Nevis Admin{% endblock %}
+        {% block title %}
+            Qalam Nevis — {{ "Admin" if is_admin else "Editorial Center" }}
+        {% endblock %}
     </title>
 
     <script src="https://cdn.tailwindcss.com"></script>
@@ -23,7 +25,7 @@
             font-family: 'Inter', sans-serif;
         }
 
-        body[dir="rtl"] {
+        html[dir="rtl"] body {
             font-family: 'Vazirmatn', sans-serif;
         }
 
@@ -129,16 +131,26 @@
                       bg-teal-800 px-4 py-3 text-sm font-semibold text-white">
 
                 <i data-lucide="menu" class="h-5 w-5"></i>
-                {{ "منوی مدیریت" if fa else "Admin Menu" }}
+                {% if is_admin %}
+                    {{ "منوی مدیریت" if fa else "Admin Menu" }}
+                {% else %}
+                    {{ "منوی تحریریه" if fa else "Editorial Menu" }}
+                {% endif %}
             </button>
         </div>
         <main class="mx-auto max-w-7xl p-5 sm:p-8">
+            {% include "partials/flash_messages.html" %}
             {% block content %}{% endblock %}
         </main>
 
         <footer class="border-t border-slate-200 py-6 text-center text-xs text-slate-400">
             © 2026 Qalam Nevis —
-            {{ "مرکز مدیریت" if fa else "Administration Center" }}
+
+            {% if is_admin %}
+                {{ "مرکز مدیریت" if fa else "Administration Center" }}
+            {% else %}
+                {{ "مرکز تحریریه" if fa else "Editorial Center" }}
+            {% endif %}
         </footer>
     </div>
 

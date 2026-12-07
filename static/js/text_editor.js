@@ -826,13 +826,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     "لطفاً پیش از ادامه متن مقاله را بنویسید."
                 );
 
-
-                window.alert(
-                    lang === "fa"
-                        ? "لطفاً متن مقاله را وارد کنید."
-                        : "Please enter the article body."
-                );
-
                 return;
             }
 

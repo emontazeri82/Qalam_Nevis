@@ -8,10 +8,10 @@ from flask import (
     redirect,
     render_template,
     url_for,
+    request,
 )
 from flask.typing import ResponseReturnValue
 from flask_login import (
-    current_user,
     login_required,
     login_user,
     logout_user,
@@ -23,20 +23,49 @@ from werkzeug.security import (
     generate_password_hash,
 )
 
+from werkzeug.exceptions import TooManyRequests
+
 from forms.auth import LoginForm, RegisterForm
 from models import Role, User, UserRole
-from models.extensions import db
+from models.extensions import db, limiter
 
+from services.authorization_service import get_role_codes
 
 auth_bp = Blueprint("auth", __name__)
 
+DUMMY_PASSWORD_HASH: str = generate_password_hash(
+    "dummy-password-for-timing-protection"
+)
 
 def valid_language(lang: str) -> None:
     if lang not in ("en", "fa"):
         abort(404)
 
+@auth_bp.errorhandler(429)
+def too_many_requests(
+    error: TooManyRequests,
+) -> ResponseReturnValue:
+
+    lang: str = (request.view_args or {}).get("lang", "en")
+
+    valid_language(lang)
+
+    form = LoginForm(lang=lang, formdata=None)
+
+    form.auth_errors = [
+        "تعداد تلاش‌های ورود بیش از حد مجاز است. لطفاً کمی صبر کنید و دوباره تلاش کنید."
+        if lang == "fa"
+        else "Too many login attempts. Please wait a moment before trying again."
+    ]
+
+    return render_template(
+        "auth/login.html",
+        lang=lang,
+        form=form,
+    ), 429
 
 @auth_bp.route("/<lang>/login", methods=["GET", "POST"])
+@limiter.limit("5 per minute", methods=["POST"])
 def login(lang: str) -> ResponseReturnValue:
     valid_language(lang)
 
@@ -52,25 +81,28 @@ def login(lang: str) -> ResponseReturnValue:
         )
         user = db.session.scalar(stmt)
 
-        password_valid = (
-            user is not None
-            and check_password_hash(
-                user.password_hash,
-                password,
-            )
+        password_hash: str = (
+            user.password_hash
+            if user is not None
+            else DUMMY_PASSWORD_HASH
         )
 
-        if password_valid and user.is_active:
-            role_codes = {
-                user_role.role.code
-                for user_role in user.user_roles
-            }
+        password_valid: bool = check_password_hash(
+            password_hash,
+            password,
+        )
 
-            if "admin" in role_codes or "editor" in role_codes:
+        if user is not None and password_valid and user.is_active:
+            role_codes: set[str] = get_role_codes(user)
+
+            if "admin" in role_codes:
                 destination = "admin.admin_dashboard"
 
             elif "writer" in role_codes:
                 destination = "dashboard.writer_dashboard"
+
+            elif "editor" in role_codes:
+                destination = "admin.editorial_reviews"
 
             else:
                 destination = None

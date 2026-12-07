@@ -1,5 +1,7 @@
 
 {% set fa = lang == "fa" %}
+{% set brand_endpoint = "admin.admin_dashboard"
+    if is_admin else "admin.editorial_reviews" %}
 
 <!-- Mobile overlay -->
 <div
@@ -20,7 +22,7 @@
     <div class="flex items-center justify-between border-b border-white/10 p-6">
 
         <a
-            href="{{ url_for('admin.admin_dashboard', lang=lang) }}"
+            href="{{ url_for(brand_endpoint, lang=lang) }}"
             class="flex items-center gap-3">
 
             <div class="flex h-12 w-12 items-center justify-center
@@ -34,7 +36,11 @@
                 </h2>
 
                 <p class="text-xs text-teal-200">
-                    {{ "مرکز مدیریت" if fa else "ADMIN CONSOLE" }}
+                    {% if is_admin %}
+                        {{ "مرکز مدیریت" if fa else "ADMIN CONSOLE" }}
+                    {% else %}
+                        {{ "مرکز تحریریه" if fa else "EDITORIAL CENTER" }}
+                    {% endif %}
                 </p>
             </div>
         </a>
@@ -53,20 +59,22 @@
     <nav class="min-h-0 flex-1 space-y-7 overflow-y-auto p-4">
 
         <!-- Overview -->
-        <div>
-            <p class="mb-3 px-3 text-xs font-bold uppercase tracking-wider text-teal-300">
-                {{ "نمای کلی" if fa else "Overview" }}
-            </p>
+        {% if is_admin %}
+          <div>
+              <p class="mb-3 px-3 text-xs font-bold uppercase tracking-wider text-teal-300">
+                  {{ "نمای کلی" if fa else "Overview" }}
+              </p>
 
-            <a
-                href="{{ url_for('admin.admin_dashboard', lang=lang) }}#overview"
-                class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm font-semibold
-                      {{ 'active' if request.endpoint == 'admin.admin_dashboard' else '' }}">
+              <a
+                  href="{{ url_for('admin.admin_dashboard', lang=lang) }}#overview"
+                  class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm font-semibold
+                        {{ 'active' if request.endpoint == 'admin.admin_dashboard' else '' }}">
 
-                <i data-lucide="layout-dashboard" class="h-5 w-5"></i>
-                {{ "داشبورد" if fa else "Dashboard" }}
-            </a>
-        </div>
+                  <i data-lucide="layout-dashboard" class="h-5 w-5"></i>
+                  {{ "داشبورد" if fa else "Dashboard" }}
+              </a>
+          </div>
+        {% endif %}
 
         <!-- Content Management -->
         <div>
@@ -98,27 +106,29 @@
                     <i data-lucide="files" class="h-5 w-5"></i>
                     {{ "همه مقالات" if fa else "All Articles" }}
                 </a>
+                {% if is_admin %}
+                  <a
+                      href="{{ url_for('admin.admin_dashboard', lang=lang) }}#categories"
+                      class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm">
 
-                <a
-                    href="{{ url_for('admin.admin_dashboard', lang=lang) }}#categories"
-                    class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm">
+                      <i data-lucide="tags" class="h-5 w-5"></i>
+                      {{ "دسته‌بندی‌ها" if fa else "Categories" }}
+                  </a>
 
-                    <i data-lucide="tags" class="h-5 w-5"></i>
-                    {{ "دسته‌بندی‌ها" if fa else "Categories" }}
-                </a>
+                  <a
+                      href="{{ url_for('admin.admin_dashboard', lang=lang) }}#quick-actions"
+                      class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm">
 
-                <a
-                    href="{{ url_for('admin.admin_dashboard', lang=lang) }}#quick-actions"
-                    class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm">
-
-                    <i data-lucide="images" class="h-5 w-5"></i>
-                    {{ "کتابخانه رسانه" if fa else "Media Library" }}
-                </a>
+                      <i data-lucide="images" class="h-5 w-5"></i>
+                      {{ "کتابخانه رسانه" if fa else "Media Library" }}
+                  </a>
+                {% endif %}
 
             </div>
         </div>
 
         <!-- User Management -->
+        {% if is_admin %}
         <div>
             <p class="mb-3 px-3 text-xs font-bold uppercase tracking-wider text-teal-300">
                 {{ "مدیریت کاربران" if fa else "User Management" }}
@@ -127,8 +137,12 @@
             <div class="space-y-1">
 
                 <a
-                    href="{{ url_for('admin.admin_dashboard', lang=lang) }}#writers"
-                    class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm">
+                    href="{{ url_for('admin.manage_writers', lang=lang) }}"
+                    class="nav-link flex items-center gap-3 rounded-xl p-3 text-sm
+                          {{ 'active' if request.endpoint in (
+                              'admin.manage_writers',
+                              'admin.writer_detail'
+                          ) else '' }}">
 
                     <i data-lucide="users" class="h-5 w-5"></i>
                     {{ "نویسندگان" if fa else "Writers" }}
@@ -144,8 +158,10 @@
 
             </div>
         </div>
+        {% endif %}
 
         <!-- System -->
+        {% if is_admin%}
         <div>
             <p class="mb-3 px-3 text-xs font-bold uppercase tracking-wider text-teal-300">
                 {{ "سامانه" if fa else "System" }}
@@ -171,11 +187,21 @@
 
             </div>
         </div>
+        {% endif %}
     </nav>
 
     <!-- Sidebar footer -->
+     
     <div class="border-t border-white/10 p-5">
+        {% if is_writer and not is_admin %}
+            <a
+                href="{{ url_for('dashboard.writer_dashboard', lang=lang) }}"
+                class="mb-4 flex items-center gap-3 text-sm text-teal-100 hover:text-white">
 
+                <i data-lucide="pen-line" class="h-4 w-4"></i>
+                {{ "پنل نویسنده" if fa else "Writer's Studio" }}
+            </a>
+        {% endif %}
         <a
             href="{{ url_for('home', lang=lang) }}"
             class="mb-4 flex items-center gap-3 text-sm text-teal-100 hover:text-white">

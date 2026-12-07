@@ -12,6 +12,9 @@ from services.media_service import (
 )
 from . import writer_bp
 from models.extensions import db
+
+from services.authorization_service import require_writer
+
 import logging
 
 logger: logging.Logger = logging.getLogger(__name__)
@@ -22,13 +25,7 @@ def writer_upload_media(lang: str) -> Response:
   if lang not in ("en", "fa"):
     abort(404, description="Unsupported language.")
 
-  role_codes: set[str] = {
-    user_role.role.code
-    for user_role in current_user.user_roles
-  }
-  allowed_roles: set[str] = {"writer", "admin"}
-  if role_codes.isdisjoint(allowed_roles):
-    abort(403, description="Not allowed role")
+  require_writer(current_user)
 
   file: FileStorage | None = request.files.get("image")
 

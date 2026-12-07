@@ -231,7 +231,28 @@
 
               {{ "مقاله جدید" if fa else "New Article" }}
             </a>
+            <!-- Editorial Center -->
+            {% if is_editor %}
+              <a
+                href="{{ url_for('admin.editorial_reviews', lang=lang) }}"
+                class="inline-flex flex-1 items-center
+                      justify-center gap-2 rounded-xl
+                      border border-teal-200/40
+                      bg-teal-100/15 px-5 py-3
+                      text-sm font-semibold text-teal-50
+                      transition-all duration-200
+                      hover:-translate-y-0.5
+                      hover:bg-teal-100/25
+                      focus-visible:outline-2
+                      focus-visible:outline-offset-4
+                      focus-visible:outline-white
+                      sm:flex-none"
+              >
+                <span aria-hidden="true">✦</span>
 
+                {{ "مرکز تحریریه" if fa else "Editorial Center" }}
+              </a>
+            {% endif %}
             <!-- Logout -->
             <form
               method="POST"

@@ -24,12 +24,12 @@ from services.publication_service import (
     change_publication_status,
 )
 
+from services.authorization_service import require_admin
+
 from . import admin_bp
 
 
 SUPPORTED_LANGUAGES: frozenset[str] = frozenset({"en", "fa"})
-
-ALLOWED_ROLES: frozenset[str] = frozenset({"admin", "editor"})
 
 ALLOWED_PUBLICATION_FILTERS: frozenset[str] = frozenset({
     "approved",
@@ -55,17 +55,6 @@ def validate_language(lang: str) -> None:
 
     if lang not in SUPPORTED_LANGUAGES:
         abort(404)
-
-
-def require_publication_permission() -> None:
-
-    role_codes: set[str] = {
-        user_role.role.code
-        for user_role in current_user.user_roles
-    }
-
-    if not role_codes.intersection(ALLOWED_ROLES):
-        abort(403)
 
 
 # --------------------------------------------------
@@ -281,7 +270,7 @@ def build_dashboard_query(
 def admin_dashboard(lang: str) -> ResponseReturnValue:
 
     validate_language(lang)
-    require_publication_permission()
+    require_admin(current_user)
 
     active_tab: str = get_publication_filter()
     search: str = get_search_query()
@@ -375,7 +364,7 @@ def publication_action(
 ) -> ResponseReturnValue:
 
     validate_language(lang)
-    require_publication_permission()
+    require_admin(current_user)
 
     action: str = request.form.get(
         "action",

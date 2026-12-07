@@ -30,3 +30,6 @@ typing_extensions==4.16.0
 urllib3==2.8.0
 Werkzeug==3.1.9
 WTForms==3.3.2
+Flask-Limiter==4.1.1
+limits==5.8.0
+redis==8.2.0

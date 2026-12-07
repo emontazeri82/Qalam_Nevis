@@ -26,6 +26,7 @@
     {% include "partials/navbar.html" %}
 
     <main class="page-enter mx-auto w-full max-w-6xl flex-1 px-5 py-12">
+      {% include "partials/flash_messages.html" %}
       {% block content %}{% endblock %}
     </main>
 

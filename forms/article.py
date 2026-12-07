@@ -10,7 +10,10 @@ from wtforms.validators import (
   Length,
   Optional,
   AnyOf,
+  ValidationError,
 )
+
+from utils.sanitization import has_meaningful_content
 
 class ArticleForm(BilingualForm):
     title = StringField("title", 
@@ -29,9 +32,8 @@ class ArticleForm(BilingualForm):
     excerpt = TextAreaField("Excerpt",
           validators = [Optional(), Length(max=500)]
     )
-    body = HiddenField("Article body",
-          validators = [Optional()]
-    )
+    body = HiddenField("Article body")
+
     action = HiddenField(
         "Action",
         validators=[
@@ -39,6 +41,14 @@ class ArticleForm(BilingualForm):
             AnyOf(["draft", "submit"]),
         ],
     )
+    def validate_body(self, field: HiddenField) -> None:
+        if self.action.data != "submit":
+            return
+        
+        body: str = field.data or ""
+        if not has_meaningful_content(body):
+            message: str = self.translations["body"][self.lang]["submit_required"]
+            raise ValidationError(message)
     translations = {
         "title": {
             "en": {

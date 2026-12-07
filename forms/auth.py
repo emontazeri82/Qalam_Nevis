@@ -1,7 +1,5 @@
+from forms.base import BilingualForm
 
-from copy import copy
-
-from flask_wtf import FlaskForm
 from wtforms import (
     StringField,
     PasswordField,
@@ -17,34 +15,6 @@ from wtforms.validators import (
 )
 
 
-class BilingualForm(FlaskForm):
-    translations = {}
-
-    def __init__(self, *args, lang="en", **kwargs):
-        if lang not in ("en", "fa"):
-            raise ValueError("Unsupported language")
-
-        super().__init__(*args, **kwargs)
-
-        for field_name, languages in self.translations.items():
-            field = getattr(self, field_name)
-            translation = languages[lang]
-
-            field.label.text = translation["label"]
-
-            # Copy validators to avoid modifying shared objects.
-            field.validators = [
-                copy(validator)
-                for validator in field.validators
-            ]
-
-            for validator, message in zip(
-                field.validators,
-                translation["messages"]
-            ):  
-                if message is not None:
-                   validator.message = message
-
 
 class LoginForm(BilingualForm):
     username = StringField(
@@ -58,7 +28,10 @@ class LoginForm(BilingualForm):
 
     password = PasswordField(
         "Password",
-        validators=[DataRequired()],
+        validators=[
+            DataRequired(),
+            Length(max=128)
+        ],
     )
 
     remember = BooleanField("Remember me")
@@ -84,11 +57,17 @@ class LoginForm(BilingualForm):
         "password": {
             "en": {
                 "label": "Password",
-                "messages": ["Password is required."],
+                "messages": [
+                    "Password is required.",
+                    "Password must not exceed 128 characters.",
+                ],
             },
             "fa": {
                 "label": "رمز عبور",
-                "messages": ["رمز عبور الزامی است."],
+                "messages": [
+                    "رمز عبور الزامی است.",
+                    "رمز عبور نباید بیشتر از ۱۲۸ کاراکتر باشد.",
+                ],
             },
         },
         "remember": {
@@ -134,7 +113,7 @@ class RegisterForm(BilingualForm):
         "Password",
         validators=[
             DataRequired(),
-            Length(min=8),
+            Length(min=8, max=128),
         ],
     )
 
@@ -202,14 +181,14 @@ class RegisterForm(BilingualForm):
                 "label": "Password",
                 "messages": [
                     "Password is required.",
-                    "Password must be at least 8 characters.",
+                    "Password must be between 8 and 128 characters.",
                 ],
             },
             "fa": {
                 "label": "رمز عبور",
                 "messages": [
                     "رمز عبور الزامی است.",
-                    "رمز عبور باید حداقل ۸ کاراکتر باشد.",
+                    "رمز عبور باید بین ۸ تا ۱۲۸ کاراکتر باشد.",
                 ],
             },
         },
